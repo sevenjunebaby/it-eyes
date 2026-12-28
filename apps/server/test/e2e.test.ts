@@ -160,10 +160,12 @@ describe('Phase 1 end to end', () => {
     s.setEncoding('utf8');
     s.on('data', (c: string) => lines.push(...c.split('\n').filter(Boolean)));
     await new Promise((r) => s.once('connect', r));
-    s.write(JSON.stringify({ t: 'hello', v: 1, user: 'someone-else', nt: 'a'.repeat(64) }) + '\n');
+    // On Windows the Collector ACLs the key file for that account, so it must exist: use a built-in one.
+    const other = process.platform === 'win32' ? 'DefaultAccount' : 'someone-else';
+    s.write(JSON.stringify({ t: 'hello', v: 1, user: other, nt: 'a'.repeat(64) }) + '\n');
     await waitFor(() => lines.length > 0);
     expect(JSON.parse(lines[0]!).t).toBe('challenge');
-    expect(existsSync(path.join(sessions, keyFileName('someone-else')))).toBe(true);
+    expect(existsSync(path.join(sessions, keyFileName(other)))).toBe(true);
     s.write(JSON.stringify({ t: 'auth', proof: '0'.repeat(64) }) + '\n');
     await new Promise((r) => s.once('close', r));
     expect(lines).toHaveLength(1); // nothing else was sent
@@ -201,7 +203,8 @@ describe('Phase 1 end to end', () => {
     const t = await waitFor(async () => (await req<TicketSummary[]>('GET', '/api/admin/tickets', { token })).body.find((x) => x.kind === 'disk_low'));
     ticketId = t.id;
     expect(t).toMatchObject({ state: 'new', origin: 'detector', deviceId });
-    const n = await waitFor(() => trayMsgs.find((m) => m.type === 'notify'));
+    // (a PC can have several disks, so several disk tickets: check the one we found)
+    const n = await waitFor(() => trayMsgs.find((m) => m.type === 'notify' && m.ticketId === ticketId));
     expect(n).toMatchObject({ ticketId, title: 'Your disk is almost full' });
     // more metrics arrive: still one ticket per disk, and no new notification
     const pr = await import('../../collector/src/probes/probes.js');
@@ -211,7 +214,9 @@ describe('Phase 1 end to end', () => {
     const disks = (core.db.prepare('SELECT COUNT(*) n FROM devices WHERE id = ?').get(deviceId) as { n: number }).n;
     expect(disks).toBe(1);
     expect(new Set(all.map((x) => x.id)).size).toBe(all.length);
-    expect(trayMsgs.filter((m) => m.type === 'notify')).toHaveLength(Math.min(all.length, 3));
+    // one notification per disk ticket at most (real health probes on Windows may open other tickets too)
+    const diskIds = new Set(all.map((x) => x.id));
+    expect(trayMsgs.filter((m) => m.type === 'notify' && diskIds.has(m.ticketId as number))).toHaveLength(Math.min(all.length, 3));
     const det = await req<TicketDetail>('GET', `/api/admin/tickets/${ticketId}`, { token });
     expect(det.body.messages[0]).toMatchObject({ sender: 'system' });
     expect(det.body.messages[0]!.body).toMatch(/free/);

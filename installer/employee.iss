@@ -161,6 +161,7 @@ end;
 procedure RegisterTrayStartTask();
 var
   Xml, F: String;
+  Lines: TArrayOfString;
 begin
   F := ExpandConstant('{tmp}\tray-start.xml');
   Xml :=
@@ -171,7 +172,9 @@ begin
     '<Settings><MultipleInstancesPolicy>Parallel</MultipleInstancesPolicy><DisallowStartIfOnBatteries>false</DisallowStartIfOnBatteries>' +
     '<StopIfGoingOnBatteries>false</StopIfGoingOnBatteries><AllowStartOnDemand>true</AllowStartOnDemand><ExecutionTimeLimit>PT0S</ExecutionTimeLimit></Settings>' +
     '<Actions Context="Users"><Exec><Command>' + ExpandConstant('{app}\tray\{#TrayExe}') + '</Command><Arguments>--hidden</Arguments></Exec></Actions></Task>';
-  SaveStringsToUTF8File(F, [Xml], False);
+  SetArrayLength(Lines, 1);
+  Lines[0] := Xml;
+  SaveStringsToUTF8File(F, Lines, False);
   RunHidden(ExpandConstant('{sys}\schtasks.exe'), '/Create /F /TN "IT EYES Tray Start" /XML "' + F + '"');
 end;
 

@@ -242,6 +242,7 @@ var
   Node, Cli, Ip, User, Name, PwFile, OutDir, LogFile, Owner, Params: String;
   Rc: Integer;
   Out: AnsiString;
+  Lines: TArrayOfString;
 begin
   Result := True;
   if Initialised then Exit;
@@ -257,7 +258,9 @@ begin
   if PwFile = '' then begin
     // Handed to the setup tool in a file only this installer can read; the tool deletes it at once.
     PwFile := ExpandConstant('{tmp}\admin-pw.txt');
-    SaveStringsToUTF8File(PwFile, [AdminPage.Values[2]], False);
+    SetArrayLength(Lines, 1);
+    Lines[0] := AdminPage.Values[2];
+    SaveStringsToUTF8File(PwFile, Lines, False);
   end;
   if WizardSilent() and not IsIPv4(Ip) then begin Log('Silent install: give /IP='); Result := False; Exit; end;
   Params := '/C ""' + Node + '" "' + Cli + '" setup --ip ' + Ip + ' --name ' + GetComputerNameString() + ' --username "' + User + '" --display-name "' + Name +

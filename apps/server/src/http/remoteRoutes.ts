@@ -13,7 +13,11 @@ export function registerRemoteRoutes(router: Router, core: Core, remote: RemoteS
   const mustExist = (id: string) => { if (!core.devices.summary(id)) throw new HttpError(404, 'no such device'); };
 
   admin('GET', 'remote/status', () => remote.status());
-  admin('GET', `devices/${ID}/remote`, (c) => { mustExist(c.params[0]!); return remote.deviceRemoteInfo(c.params[0]!); });
+  admin('GET', `devices/${ID}/remote`, async (c) => {
+    mustExist(c.params[0]!);
+    if (!remote.nodeFor(c.params[0]!)) await remote.refreshNodes().catch(() => {});
+    return remote.deviceRemoteInfo(c.params[0]!);
+  });
 
   // One click: view / control / terminal / files. Returns a one-time MeshCentral link for the admin app to open.
   admin('POST', `devices/${ID}/remote/session`, async (c) => {

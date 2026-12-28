@@ -79,6 +79,12 @@ export class MeshProcess extends EventEmitter<{ ready: []; exit: [number | null]
     this.stopped = true;
     const c = this.child;
     if (!c) return;
-    await new Promise<void>((r) => { c.once('exit', () => r()); c.kill(); setTimeout(() => { try { c.kill('SIGKILL'); } catch { /* gone */ } r(); }, 8000); });
+    await new Promise<void>((r) => {
+      c.once('exit', () => r());
+      // Windows: end MeshCentral and anything it started, so its files are released.
+      if (process.platform === 'win32' && c.pid) spawn('taskkill.exe', ['/PID', String(c.pid), '/T', '/F'], { windowsHide: true }).on('error', () => c.kill());
+      else c.kill();
+      setTimeout(() => { try { c.kill('SIGKILL'); } catch { /* gone */ } r(); }, 8000);
+    });
   }
 }

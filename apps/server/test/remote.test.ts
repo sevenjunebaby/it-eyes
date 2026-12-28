@@ -40,8 +40,8 @@ describe.skipIf(!hasMesh)('MeshCentral integration (real MeshCentral 1.3.3)', ()
   afterAll(async () => {
     await remote?.stop();
     // MeshCentral may hold files open for a moment after it exits (Windows): cleanup is best effort.
-    try { rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); } catch (e) { console.warn(`temp cleanup: ${(e as Error).message}`); }
-  }, 30_000);
+    try { rmSync(tmp, { recursive: true, force: true, maxRetries: 4, retryDelay: 500 }); } catch (e) { console.warn(`temp cleanup: ${(e as Error).message}`); }
+  }, 60_000);
 
   it('starts in WAN/hybrid mode with the server IP as name and pins its certificate', () => {
     const s = remote.status();
