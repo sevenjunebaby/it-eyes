@@ -81,9 +81,9 @@ jobs:
           New-Item -ItemType Directory -Force C:\iteyes-ci | Out-Null
           # A throwaway password for this CI machine only (installer deletes the file after reading it).
           $pw = 'Ci-' + [guid]::NewGuid().ToString('N') + '-Aa1!'
-          Set-Content -NoNewline C:\iteyes-ci\pw.txt $pw
-          Set-Content -NoNewline C:\iteyes-ci\pw-copy.txt $pw
-          Get-ChildItem C:\iteyes-ci | Format-Table Name, Length
+          [IO.File]::WriteAllText('C:\iteyes-ci\pw.txt', $pw)
+          [IO.File]::WriteAllText('C:\iteyes-ci\pw-copy.txt', $pw)
+          Write-Host "password file written: $(Test-Path C:\iteyes-ci\pw.txt) ($((Get-Item C:\iteyes-ci\pw.txt).Length) bytes)"
           $p = Start-Process "build\installers\IT-EYES-Server-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/IP=$ip",'/ADMINUSER=ciadmin','/ADMINNAME="CI Admin"','/ADMINPASSFILE=C:\iteyes-ci\pw.txt','/SETUPDIR=C:\iteyes-ci\setup','/LOG=C:\iteyes-ci\server-setup.log' -PassThru
           $null = $p.Handle  # keeps ExitCode readable after exit
           if (-not $p.WaitForExit(600000)) {
