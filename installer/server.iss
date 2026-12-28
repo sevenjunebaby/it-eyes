@@ -241,7 +241,7 @@ function FirstSetup(): Boolean;
 var
   Node, Cli, Ip, User, Name, PwFile, OutDir, LogFile, Owner, Params: String;
   Rc: Integer;
-  Out: AnsiString;
+  OutText: AnsiString;
   Lines: TArrayOfString;
 begin
   Result := True;
@@ -267,10 +267,10 @@ begin
     '" --password-file "' + PwFile + '" --out-dir "' + OutDir + '" --owner "' + Owner + '" > "' + LogFile + '" 2>&1"';
   if not Exec(ExpandConstant('{cmd}'), Params, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Rc) then Rc := -1;
   DeleteFile(ExpandConstant('{tmp}\admin-pw.txt'));
-  if LoadStringFromFile(LogFile, Out) then Log(String(Out));
+  if LoadStringFromFile(LogFile, OutText) then Log(String(OutText));
   if Rc <> 0 then begin
     Result := False;
-    if not WizardSilent() then MsgBox(CustomMessage('SetupFailed') + #13#10#13#10 + String(Out), mbError, MB_OK);
+    if not WizardSilent() then MsgBox(CustomMessage('SetupFailed') + #13#10#13#10 + String(OutText), mbError, MB_OK);
   end else
     Sheet := OutDir + '\IT EYES first setup.html';
 end;
