@@ -83,6 +83,7 @@ jobs:
           $pw = 'Ci-' + [guid]::NewGuid().ToString('N') + '-Aa1!'
           Set-Content -NoNewline C:\iteyes-ci\pw.txt $pw
           Set-Content -NoNewline C:\iteyes-ci\pw-copy.txt $pw
+          Get-ChildItem C:\iteyes-ci | Format-Table Name, Length
           $p = Start-Process "build\installers\IT-EYES-Server-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/IP=$ip",'/ADMINUSER=ciadmin','/ADMINNAME="CI Admin"','/ADMINPASSFILE=C:\iteyes-ci\pw.txt','/SETUPDIR=C:\iteyes-ci\setup','/LOG=C:\iteyes-ci\server-setup.log' -PassThru
           $null = $p.Handle  # keeps ExitCode readable after exit
           if (-not $p.WaitForExit(600000)) {
@@ -90,7 +91,8 @@ jobs:
             Get-CimInstance Win32_Process | Where-Object { $_.Name -match 'node|powershell|cmd|icacls|WinSW|IT-EYES' } | Format-Table ProcessId, ParentProcessId, Name, CommandLine -AutoSize | Out-String -Width 400
             throw 'server setup did not finish in 10 minutes'
           }
-          Get-Content C:\iteyes-ci\server-setup.log -Tail 60
+          Get-Content C:\iteyes-ci\server-setup.log | Select-String -Pattern 'Password file|Setup tool|ran |Error|First setup|Exit code|param' | ForEach-Object { $_.Line }
+          Get-Content C:\iteyes-ci\server-setup.log -Tail 25
           if ($p.ExitCode -ne 0) { throw "server setup exit $($p.ExitCode)" }
           if (Test-Path C:\iteyes-ci\pw.txt) { throw 'the installer did not delete the password file' }
           Get-ChildItem C:\iteyes-ci\setup | Format-Table Name, Length

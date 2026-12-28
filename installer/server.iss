@@ -265,6 +265,8 @@ begin
     SaveStringsToUTF8File(PwFile, Lines, False);
   end;
   if WizardSilent() and not IsIPv4(Ip) then begin Log('Silent install: give /IP='); Result := False; Exit; end;
+  if not FileExists(PwFile) then Log('Password file not found: ' + PwFile) else Log('Password file found: ' + PwFile);
+  Log('Setup tool: user=' + User + ' name=' + Name + ' ip=' + Ip + ' out=' + OutDir + ' owner=' + Owner);
   Params := '/C ""' + Node + '" "' + Cli + '" setup --ip ' + Ip + ' --name ' + GetComputerNameString() + ' --username "' + User + '" --display-name "' + Name +
     '" --password-file "' + PwFile + '" --out-dir "' + OutDir + '" --owner "' + Owner + '" > "' + LogFile + '" 2>&1"';
   if not Exec(ExpandConstant('{cmd}'), Params, ExpandConstant('{app}'), SW_HIDE, ewWaitUntilTerminated, Rc) then Rc := -1;
