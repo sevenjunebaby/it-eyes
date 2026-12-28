@@ -133,6 +133,8 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  // Silent installs take their values from the command line; the setup tool and InitializeSetup check them.
+  if WizardSilent() then Exit;
   if (CurPageID = EnrollPage.ID) and not IsEnrollFile(EnrollPage.Values[0]) then begin
     MsgBox(CustomMessage('ErrEnroll'), mbError, MB_OK);
     Result := False;

@@ -83,7 +83,7 @@ jobs:
           $pw = 'Ci-' + [guid]::NewGuid().ToString('N') + '-Aa1!'
           Set-Content -NoNewline C:\iteyes-ci\pw.txt $pw
           Set-Content -NoNewline C:\iteyes-ci\pw-copy.txt $pw
-          $p = Start-Process "build\installers\IT-EYES-Server-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/IP=$ip",'/ADMINUSER=ciadmin','/ADMINNAME=CI Admin','/ADMINPASSFILE=C:\iteyes-ci\pw.txt','/SETUPDIR=C:\iteyes-ci\setup','/LOG=C:\iteyes-ci\server-setup.log' -PassThru
+          $p = Start-Process "build\installers\IT-EYES-Server-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/IP=$ip",'/ADMINUSER=ciadmin','/ADMINNAME="CI Admin"','/ADMINPASSFILE=C:\iteyes-ci\pw.txt','/SETUPDIR=C:\iteyes-ci\setup','/LOG=C:\iteyes-ci\server-setup.log' -PassThru
           $null = $p.Handle  # keeps ExitCode readable after exit
           if (-not $p.WaitForExit(600000)) {
             Get-Content C:\iteyes-ci\server-setup.log -Tail 60

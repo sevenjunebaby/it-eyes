@@ -209,6 +209,8 @@ end;
 function NextButtonClick(CurPageID: Integer): Boolean;
 begin
   Result := True;
+  // Silent installs take their values from the command line; the setup tool and InitializeSetup check them.
+  if WizardSilent() then Exit;
   if CurPageID = IpPage.ID then begin
     if not IsIPv4(Trim(IpPage.Values[0])) then begin MsgBox(CustomMessage('ErrIp'), mbError, MB_OK); Result := False; end;
   end else if CurPageID = AdminPage.ID then begin
