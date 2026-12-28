@@ -2,6 +2,7 @@ import { en } from './en.js';
 import { fr } from './fr.js';
 import { ar } from './ar.js';
 export type { Resources } from './en.js';
+export * from './problems.js';
 export const LANGUAGES = ['en', 'fr', 'ar'] as const;
 export type Lang = (typeof LANGUAGES)[number];
 export const resources = { en: { translation: en }, fr: { translation: fr }, ar: { translation: ar } };

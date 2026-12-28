@@ -115,4 +115,49 @@ export const MIGRATIONS: string[] = [
   CREATE INDEX audit_ts ON audit_log(ts);
   CREATE INDEX enroll_status ON enrollment_requests(status);
   `,
+  /* 2: Phase 2 — detection, tickets, chat */ `
+  CREATE TABLE tickets (
+    id INTEGER PRIMARY KEY,
+    device_id TEXT NOT NULL REFERENCES devices(id),
+    employee_id INTEGER REFERENCES employees(id),
+    origin TEXT NOT NULL CHECK (origin IN ('detector','user')),
+    problem_key TEXT,
+    kind TEXT NOT NULL,
+    severity TEXT NOT NULL DEFAULT 'medium',
+    state TEXT NOT NULL CHECK (state IN ('new','in_progress','resolved')),
+    title TEXT NOT NULL,
+    params_json TEXT NOT NULL DEFAULT '{}',
+    occurrences INTEGER NOT NULL DEFAULT 1,
+    opened_at INTEGER NOT NULL,
+    last_seen_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    resolved_at INTEGER,
+    resolved_by TEXT,
+    notified_at INTEGER
+  );
+  CREATE UNIQUE INDEX tickets_open_problem ON tickets(device_id, problem_key) WHERE state != 'resolved' AND problem_key IS NOT NULL;
+  CREATE INDEX tickets_state ON tickets(state, updated_at);
+  CREATE INDEX tickets_employee ON tickets(employee_id);
+  CREATE TABLE ticket_history (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    ts INTEGER NOT NULL, actor TEXT NOT NULL, from_state TEXT, to_state TEXT NOT NULL, note TEXT
+  );
+  CREATE TABLE attachments (
+    id TEXT PRIMARY KEY, mime TEXT NOT NULL, size INTEGER NOT NULL, file TEXT NOT NULL, uploaded_by TEXT NOT NULL, created_at INTEGER NOT NULL
+  );
+  CREATE TABLE messages (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE,
+    sender TEXT NOT NULL CHECK (sender IN ('admin','employee','system')), author TEXT NOT NULL, body TEXT NOT NULL,
+    attachment_id TEXT REFERENCES attachments(id), created_at INTEGER NOT NULL, read_by_admin_at INTEGER, read_by_employee_at INTEGER
+  );
+  CREATE INDEX messages_ticket ON messages(ticket_id, id);
+  CREATE TABLE announcements (id INTEGER PRIMARY KEY, author TEXT NOT NULL, body TEXT NOT NULL, created_at INTEGER NOT NULL);
+  CREATE TABLE announcement_deliveries (announcement_id INTEGER NOT NULL REFERENCES announcements(id) ON DELETE CASCADE, device_id TEXT NOT NULL, delivered_at INTEGER NOT NULL, PRIMARY KEY (announcement_id, device_id)) WITHOUT ROWID;
+  CREATE TABLE health_snapshots (device_id TEXT PRIMARY KEY REFERENCES devices(id) ON DELETE CASCADE, report_json TEXT NOT NULL, updated_at INTEGER NOT NULL);
+  CREATE TABLE event_entries (
+    device_id TEXT NOT NULL REFERENCES devices(id) ON DELETE CASCADE, ts INTEGER NOT NULL, log TEXT NOT NULL, source TEXT NOT NULL,
+    event_id INTEGER NOT NULL, level INTEGER NOT NULL, message TEXT NOT NULL,
+    PRIMARY KEY (device_id, ts, source, event_id)
+  ) WITHOUT ROWID;
+  `,
 ];

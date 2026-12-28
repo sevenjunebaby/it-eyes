@@ -6,7 +6,7 @@ export const en = {
     submit: 'Sign in', failed: 'Sign-in failed. Check your details.', locked: 'Account locked. Try again after {{until}}.',
     notConfigured: 'This app is not configured yet. Put the admin bundle file at: {{path}}',
   },
-  nav: { dashboard: 'Dashboard', pending: 'New PCs', audit: 'Audit log', settings: 'Settings', logout: 'Sign out' },
+  nav: { tickets: 'Problems', announce: 'Announcements', dashboard: 'Dashboard', pending: 'New PCs', audit: 'Audit log', settings: 'Settings', logout: 'Sign out' },
   dashboard: {
     title: 'All PCs', filterAll: 'All', filterOnline: 'Online', filterOffline: 'Offline', filterProblems: 'Needs attention',
     colUser: 'User', colPc: 'PC name', colIp: 'IP', colStatus: 'Status', colCpu: 'CPU', colRam: 'RAM', colDisk: 'Disk free',
@@ -29,6 +29,28 @@ export const en = {
   tray: {
     statusConnected: 'Connected to IT support', statusDisconnected: 'Not connected to IT support', statusPending: 'Waiting for IT to approve this PC',
     openPrivacy: 'What IT EYES collects', quit: 'Close',
+  },
+  tickets: {
+    title: 'Problems & requests', filterOpen: 'Open', filterNew: 'New', filterProgress: 'In progress', filterResolved: 'Resolved', filterAll: 'All',
+    colState: 'State', colPc: 'PC', colUser: 'User', colProblem: 'Problem', colUpdated: 'Updated', colCount: 'Times seen', empty: 'Nothing here.',
+    stateNew: 'New', stateInProgress: 'In progress', stateResolved: 'Resolved', origin_detector: 'Detected', origin_user: 'Help request',
+    markProgress: 'Mark in progress', markResolved: 'Mark resolved', reopen: 'Reopen', history: 'History', unread: 'unread',
+    reply: 'Write to the user…', send: 'Send', attach: 'Attach image', noUser: 'No user is linked to this problem (nobody was signed in). You cannot chat about it.',
+    resolvedBy: 'Resolved by {{who}}', openDevice: 'Open PC', severity_low: 'Low', severity_medium: 'Medium', severity_high: 'High',
+  },
+  announce: { title: 'Announcements', placeholder: 'Message to everyone…', send: 'Send to all PCs', sent: 'Sent to {{n}} PCs now; the others get it when they connect.', history: 'Sent before' },
+  settings: {
+    title: 'Settings', detection: 'Problem detection', retention: 'Keep data for', saved: 'Saved.',
+    diskCritPct: 'Low disk: below % free', diskCritGB: 'Low disk: below GB free', cpuPct: 'High CPU: %', cpuMinutes: 'High CPU: for minutes',
+    ramPct: 'High memory: %', ramMinutes: 'High memory: for minutes', uptimeDays: 'Restart reminder after days', offlineHours: 'Offline ticket after hours',
+    tempC: 'High temperature °C', notifyMaxPerHour: 'Max notifications per PC per hour', healthIntervalSec: 'Health check every (seconds)',
+    watchedServices: 'Watched Windows services (one per line)', rawMetricsDays: 'Raw metrics (days)', hourlyMetricsDays: 'Hourly metrics (days)',
+    auditDays: 'Audit log (days)', eventsDays: 'Windows events (days)', chatDays: 'Closed conversations (days)', defaultLang: 'Default language for employees',
+  },
+  chat: {
+    title: 'IT support', newRequest: 'I need help', describe: 'Describe your problem…', send: 'Send', attachScreen: 'Attach a screenshot', removeAttachment: 'Remove',
+    empty: 'No conversations yet. Click “I need help” to contact IT.', you: 'You', it: 'IT', system: 'IT EYES', offline: 'Not connected. Your message was not sent.',
+    sending: 'Sending…', closed: 'Resolved', announcement: 'Announcement from IT', notConnected: 'Waiting for the IT EYES service…',
   },
   privacy: {
     title: 'IT EYES on this PC',

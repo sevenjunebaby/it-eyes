@@ -107,12 +107,19 @@ function registerIpc() {
   handle('pending', () => requireClient().request('GET', '/api/admin/pending'));
   handle('decide', (r: unknown, approve: unknown) => requireClient().request('POST', `/api/admin/pending/${id(r)}/${approve === true ? 'approve' : 'reject'}`));
   handle('revoke', (d: unknown) => requireClient().request('POST', `/api/admin/devices/${id(d)}/revoke`));
+  // Generic call for the newer screens. Only admin API paths, no "..", limited methods; the server checks everything again.
+  handle('api', (method: unknown, p: unknown, body: unknown) => {
+    const m = str(method, 6);
+    const pathStr = str(p, 300);
+    if (!['GET', 'POST', 'PUT'].includes(m) || !/^\/api\/admin\/[\w\-/?=&.%]*$/.test(pathStr) || pathStr.includes('..')) throw new Error('bad request');
+    return requireClient().request(m, pathStr, body === undefined ? undefined : body);
+  });
   handle('audit', (before: unknown) => requireClient().request('GET', `/api/admin/audit?limit=200${typeof before === 'number' ? `&before=${Math.floor(before)}` : ''}`));
 }
 
 function createWindow() {
   win = new BrowserWindow({
-    width: 1400, height: 900, minWidth: 1000, minHeight: 640, title: 'IT EYES',
+    width: 1400, height: 900, minWidth: 1000, minHeight: 640, title: 'IT EYES', show: process.env.ITEYES_HIDE_WINDOWS !== '1', // hidden only for automated UI tests
     webPreferences: { preload: path.join(here, 'preload.cjs'), contextIsolation: true, sandbox: true, nodeIntegration: false },
   });
   win.removeMenu();

@@ -16,6 +16,8 @@ export function minFreePct(disks: Disk[]): number | null {
 export class Devices {
   /** Devices with an open WebSocket right now. */
   readonly connected = new Set<string>();
+  /** Set by bootstrap: open ticket count per device. */
+  openProblems: () => Map<string, number> = () => new Map();
 
   constructor(private db: DB) {}
 
@@ -59,11 +61,11 @@ export class Devices {
     return this.db.prepare(`UPDATE devices SET status = 'revoked', revoked_at = ? WHERE id = ? AND status = 'approved'`).run(Date.now(), id).changes > 0;
   }
 
-  private toSummary(r: DeviceRow, now: number): DeviceSummary {
+  private toSummary(r: DeviceRow, now: number, open?: Map<string, number>): DeviceSummary {
     const th = getSettings(this.db).thresholds;
     const disks = JSON.parse(r.last_disks_json) as Disk[];
     const online = this.connected.has(r.id) && r.last_seen !== null && now - r.last_seen < th.offlineAfterSec * 1000;
-    const openProblems = 0; // tickets arrive in Phase 2
+    const openProblems = (open ?? this.openProblems()).get(r.id) ?? 0;
     const { health, reasons } = r.status === 'revoked' ? { health: 'red' as const, reasons: ['health.offline'] } : computeHealth({ online, cpuPct: r.last_cpu_pct, ramPct: r.last_ram_pct, disks, openProblems }, th);
     return {
       id: r.id, hostname: r.hostname, status: r.status, online, lastSeen: r.last_seen, currentUser: r.current_user,
@@ -73,7 +75,8 @@ export class Devices {
   }
 
   list(now = Date.now()): DeviceSummary[] {
-    return (this.db.prepare(`SELECT * FROM devices WHERE status = 'approved' ORDER BY hostname COLLATE NOCASE`).all() as DeviceRow[]).map((r) => this.toSummary(r, now));
+    const open = this.openProblems();
+    return (this.db.prepare(`SELECT * FROM devices WHERE status = 'approved' ORDER BY hostname COLLATE NOCASE`).all() as DeviceRow[]).map((r) => this.toSummary(r, now, open));
   }
 
   summary(id: string, now = Date.now()): DeviceSummary | null {

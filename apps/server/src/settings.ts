@@ -1,11 +1,16 @@
 import type { DB } from './db/db.js';
 import { DEFAULT_THRESHOLDS, type HealthThresholds } from '@it-eyes/shared';
+import { DEFAULT_DETECTION, type DetectionSettings } from './detect/detectors.js';
 
 export interface Settings {
   metricsIntervalSec: number;
   retention: { rawMetricsDays: number; hourlyMetricsDays: number; auditDays: number; sessionsDays: number };
   thresholds: HealthThresholds;
   lockout: { maxFailures: number; baseLockMinutes: number; maxLockMinutes: number };
+  detection: DetectionSettings;
+  /** Language for problem texts when the employee's language is not known yet. */
+  defaultLang: 'en' | 'fr' | 'ar';
+  retentionExtra: { eventsDays: number; chatDays: number };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -13,6 +18,9 @@ export const DEFAULT_SETTINGS: Settings = {
   retention: { rawMetricsDays: 7, hourlyMetricsDays: 90, auditDays: 730, sessionsDays: 30 },
   thresholds: DEFAULT_THRESHOLDS,
   lockout: { maxFailures: 5, baseLockMinutes: 15, maxLockMinutes: 24 * 60 },
+  detection: DEFAULT_DETECTION,
+  defaultLang: 'en',
+  retentionExtra: { eventsDays: 30, chatDays: 365 },
 };
 
 export function getSettings(db: DB): Settings {
@@ -25,6 +33,8 @@ export function getSettings(db: DB): Settings {
     retention: { ...DEFAULT_SETTINGS.retention, ...stored.retention },
     thresholds: { ...DEFAULT_SETTINGS.thresholds, ...stored.thresholds },
     lockout: { ...DEFAULT_SETTINGS.lockout, ...stored.lockout },
+    detection: { ...DEFAULT_SETTINGS.detection, ...stored.detection },
+    retentionExtra: { ...DEFAULT_SETTINGS.retentionExtra, ...stored.retentionExtra },
   };
 }
 

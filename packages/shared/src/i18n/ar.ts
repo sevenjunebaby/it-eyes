@@ -7,7 +7,7 @@ export const ar: Resources = {
     submit: 'تسجيل الدخول', failed: 'فشل تسجيل الدخول. تحقّق من بياناتك.', locked: 'الحساب مقفل. حاول مجددًا بعد {{until}}.',
     notConfigured: 'لم يتم إعداد هذا التطبيق بعد. ضع ملف المسؤول في: {{path}}',
   },
-  nav: { dashboard: 'لوحة التحكم', pending: 'أجهزة جديدة', audit: 'سجل التدقيق', settings: 'الإعدادات', logout: 'تسجيل الخروج' },
+  nav: { tickets: 'المشاكل', announce: 'الإعلانات', dashboard: 'لوحة التحكم', pending: 'أجهزة جديدة', audit: 'سجل التدقيق', settings: 'الإعدادات', logout: 'تسجيل الخروج' },
   dashboard: {
     title: 'كل الأجهزة', filterAll: 'الكل', filterOnline: 'متصل', filterOffline: 'غير متصل', filterProblems: 'يحتاج إلى متابعة',
     colUser: 'المستخدم', colPc: 'اسم الجهاز', colIp: 'IP', colStatus: 'الحالة', colCpu: 'المعالج', colRam: 'الذاكرة', colDisk: 'مساحة القرص الحرة',
@@ -30,6 +30,28 @@ export const ar: Resources = {
   tray: {
     statusConnected: 'متصل بالدعم الفني', statusDisconnected: 'غير متصل بالدعم الفني', statusPending: 'بانتظار موافقة قسم المعلوماتية على هذا الجهاز',
     openPrivacy: 'ما الذي يجمعه IT EYES', quit: 'إغلاق',
+  },
+  tickets: {
+    title: 'المشاكل والطلبات', filterOpen: 'مفتوحة', filterNew: 'جديدة', filterProgress: 'قيد المعالجة', filterResolved: 'محلولة', filterAll: 'الكل',
+    colState: 'الحالة', colPc: 'الجهاز', colUser: 'المستخدم', colProblem: 'المشكلة', colUpdated: 'آخر تحديث', colCount: 'عدد المرات', empty: 'لا شيء هنا.',
+    stateNew: 'جديدة', stateInProgress: 'قيد المعالجة', stateResolved: 'محلولة', origin_detector: 'مكتشفة', origin_user: 'طلب مساعدة',
+    markProgress: 'وضع قيد المعالجة', markResolved: 'وضع كمحلولة', reopen: 'إعادة فتح', history: 'السجل', unread: 'غير مقروءة',
+    reply: 'اكتب إلى المستخدم…', send: 'إرسال', attach: 'إرفاق صورة', noUser: 'لا يوجد مستخدم مرتبط بهذه المشكلة (لم يكن أحد متصلًا). لا يمكن المحادثة بشأنها.',
+    resolvedBy: 'حلّها {{who}}', openDevice: 'فتح الجهاز', severity_low: 'منخفضة', severity_medium: 'متوسطة', severity_high: 'عالية',
+  },
+  announce: { title: 'الإعلانات', placeholder: 'رسالة إلى الجميع…', send: 'إرسال إلى كل الأجهزة', sent: 'أُرسل الآن إلى {{n}} جهاز؛ ستصل البقية عند اتصالها.', history: 'المرسلة سابقًا' },
+  settings: {
+    title: 'الإعدادات', detection: 'اكتشاف المشاكل', retention: 'مدة الاحتفاظ بالبيانات', saved: 'تم الحفظ.',
+    diskCritPct: 'قرص منخفض: أقل من % حرة', diskCritGB: 'قرص منخفض: أقل من جيجابايت حرة', cpuPct: 'معالج مرتفع: %', cpuMinutes: 'معالج مرتفع: لمدة دقائق',
+    ramPct: 'ذاكرة مرتفعة: %', ramMinutes: 'ذاكرة مرتفعة: لمدة دقائق', uptimeDays: 'تذكير بإعادة التشغيل بعد أيام', offlineHours: 'تذكرة عدم الاتصال بعد ساعات',
+    tempC: 'حرارة مرتفعة °م', notifyMaxPerHour: 'أقصى عدد إشعارات لكل جهاز في الساعة', healthIntervalSec: 'فحص الحالة كل (ثانية)',
+    watchedServices: 'خدمات ويندوز المراقبة (واحدة في كل سطر)', rawMetricsDays: 'القياسات الخام (أيام)', hourlyMetricsDays: 'القياسات بالساعة (أيام)',
+    auditDays: 'سجل التدقيق (أيام)', eventsDays: 'أحداث ويندوز (أيام)', chatDays: 'المحادثات المغلقة (أيام)', defaultLang: 'اللغة الافتراضية للموظفين',
+  },
+  chat: {
+    title: 'الدعم المعلوماتي', newRequest: 'أحتاج إلى مساعدة', describe: 'صف مشكلتك…', send: 'إرسال', attachScreen: 'إرفاق لقطة شاشة', removeAttachment: 'إزالة',
+    empty: 'لا توجد محادثات بعد. اضغط «أحتاج إلى مساعدة» للتواصل مع قسم المعلوماتية.', you: 'أنت', it: 'المعلوماتية', system: 'IT EYES', offline: 'غير متصل. لم تُرسل رسالتك.',
+    sending: 'جارٍ الإرسال…', closed: 'محلولة', announcement: 'إعلان من قسم المعلوماتية', notConnected: 'في انتظار خدمة IT EYES…',
   },
   privacy: {
     title: 'IT EYES على هذا الجهاز',

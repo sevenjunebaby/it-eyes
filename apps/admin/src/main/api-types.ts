@@ -1,4 +1,5 @@
 import type { AuditEntry, DeviceDetail, DeviceSummary, PendingEnrollment, AdminPush } from '@it-eyes/shared';
+export type { AdminPush };
 
 export type LoginOutcome = { ok: true; displayName: string } | { ok: false; reason: 'invalid' | 'locked' | 'network' | 'not_configured'; lockedUntil?: number; message?: string };
 
@@ -15,5 +16,6 @@ export interface AdminApi {
   decide(requestId: string, approve: boolean): Promise<void>;
   revoke(deviceId: string): Promise<void>;
   audit(beforeId?: number): Promise<AuditEntry[]>;
+  api<T = unknown>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T>;
   onPush(cb: (msg: AdminPush | { type: 'sessionExpired' } | { type: 'connection'; connected: boolean }) => void): () => void;
 }

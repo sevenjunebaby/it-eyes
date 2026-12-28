@@ -7,7 +7,7 @@ export const fr: Resources = {
     submit: 'Se connecter', failed: 'Échec de la connexion. Vérifiez vos informations.', locked: 'Compte verrouillé. Réessayez après {{until}}.',
     notConfigured: "Cette application n'est pas encore configurée. Placez le fichier admin ici : {{path}}",
   },
-  nav: { dashboard: 'Tableau de bord', pending: 'Nouveaux PC', audit: "Journal d'audit", settings: 'Paramètres', logout: 'Se déconnecter' },
+  nav: { tickets: 'Problèmes', announce: 'Annonces', dashboard: 'Tableau de bord', pending: 'Nouveaux PC', audit: "Journal d'audit", settings: 'Paramètres', logout: 'Se déconnecter' },
   dashboard: {
     title: 'Tous les PC', filterAll: 'Tous', filterOnline: 'En ligne', filterOffline: 'Hors ligne', filterProblems: 'À surveiller',
     colUser: 'Utilisateur', colPc: 'Nom du PC', colIp: 'IP', colStatus: 'État', colCpu: 'CPU', colRam: 'RAM', colDisk: 'Disque libre',
@@ -30,6 +30,28 @@ export const fr: Resources = {
   tray: {
     statusConnected: 'Connecté au support informatique', statusDisconnected: 'Non connecté au support informatique', statusPending: "En attente d'approbation par l'informatique",
     openPrivacy: 'Ce que collecte IT EYES', quit: 'Fermer',
+  },
+  tickets: {
+    title: 'Problèmes et demandes', filterOpen: 'Ouverts', filterNew: 'Nouveaux', filterProgress: 'En cours', filterResolved: 'Résolus', filterAll: 'Tous',
+    colState: 'État', colPc: 'PC', colUser: 'Utilisateur', colProblem: 'Problème', colUpdated: 'Mis à jour', colCount: 'Occurrences', empty: 'Rien ici.',
+    stateNew: 'Nouveau', stateInProgress: 'En cours', stateResolved: 'Résolu', origin_detector: 'Détecté', origin_user: "Demande d'aide",
+    markProgress: 'Passer en cours', markResolved: 'Marquer résolu', reopen: 'Rouvrir', history: 'Historique', unread: 'non lus',
+    reply: "Écrire à l'utilisateur…", send: 'Envoyer', attach: 'Joindre une image', noUser: "Aucun utilisateur n'est lié à ce problème (personne n'était connecté). Impossible d'en discuter.",
+    resolvedBy: 'Résolu par {{who}}', openDevice: 'Ouvrir le PC', severity_low: 'Faible', severity_medium: 'Moyenne', severity_high: 'Élevée',
+  },
+  announce: { title: 'Annonces', placeholder: 'Message pour tout le monde…', send: 'Envoyer à tous les PC', sent: 'Envoyé maintenant à {{n}} PC ; les autres le recevront à leur connexion.', history: 'Déjà envoyées' },
+  settings: {
+    title: 'Paramètres', detection: 'Détection des problèmes', retention: 'Conserver les données', saved: 'Enregistré.',
+    diskCritPct: 'Disque faible : moins de % libre', diskCritGB: 'Disque faible : moins de Go libres', cpuPct: 'CPU élevé : %', cpuMinutes: 'CPU élevé : pendant minutes',
+    ramPct: 'Mémoire élevée : %', ramMinutes: 'Mémoire élevée : pendant minutes', uptimeDays: 'Rappel de redémarrage après jours', offlineHours: 'Ticket hors ligne après heures',
+    tempC: 'Température élevée °C', notifyMaxPerHour: 'Notifications max par PC et par heure', healthIntervalSec: 'Contrôle de santé toutes les (secondes)',
+    watchedServices: 'Services Windows surveillés (un par ligne)', rawMetricsDays: 'Mesures brutes (jours)', hourlyMetricsDays: 'Mesures horaires (jours)',
+    auditDays: "Journal d'audit (jours)", eventsDays: 'Événements Windows (jours)', chatDays: 'Conversations fermées (jours)', defaultLang: 'Langue par défaut des employés',
+  },
+  chat: {
+    title: 'Support informatique', newRequest: "J'ai besoin d'aide", describe: 'Décrivez votre problème…', send: 'Envoyer', attachScreen: "Joindre une capture d'écran", removeAttachment: 'Retirer',
+    empty: "Aucune conversation. Cliquez sur « J'ai besoin d'aide » pour contacter l'informatique.", you: 'Vous', it: 'Informatique', system: 'IT EYES', offline: "Non connecté. Votre message n'a pas été envoyé.",
+    sending: 'Envoi…', closed: 'Résolu', announcement: "Annonce de l'informatique", notConnected: 'En attente du service IT EYES…',
   },
   privacy: {
     title: 'IT EYES sur ce PC',

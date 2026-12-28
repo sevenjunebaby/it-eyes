@@ -6,10 +6,11 @@ import { Audit } from './audit.js';
 import { Admins } from './auth/admins.js';
 import { Devices } from './devices/devices.js';
 import { Enrollment } from './devices/enrollment.js';
+import { Tickets } from './tickets/tickets.js';
 import { Sealer, createMasterKey, loadCa, loadMasterKey, secretPaths } from './keystore.js';
 import { configPath, DEFAULT_NETWORKS, type ServerConfig } from './config.js';
 
-export interface Core { db: DB; audit: Audit; admins: Admins; devices: Devices; enrollment: Enrollment; caPem: string }
+export interface Core { db: DB; audit: Audit; admins: Admins; devices: Devices; enrollment: Enrollment; tickets: Tickets; caPem: string; dataDir: string }
 
 const readText = (p: string) => fs.readFile(p, 'utf8');
 
@@ -38,7 +39,10 @@ export async function openCore(dataDir: string): Promise<Core> {
   const audit = new Audit(db);
   const sealer = new Sealer(await loadMasterKey(dataDir));
   const ca = await loadCa(dataDir, readText);
-  return { db, audit, admins: new Admins(db, sealer, audit), devices: new Devices(db), enrollment: new Enrollment(db, ca, audit), caPem: ca.certPem };
+  const tickets = new Tickets(db, audit, dataDir);
+  const devices = new Devices(db);
+  devices.openProblems = () => tickets.openCountByDevice();
+  return { db, audit, admins: new Admins(db, sealer, audit), devices, enrollment: new Enrollment(db, ca, audit), tickets, caPem: ca.certPem, dataDir };
 }
 
 export async function loadServerTls(dataDir: string) {

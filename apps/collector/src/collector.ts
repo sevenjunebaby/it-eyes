@@ -1,13 +1,14 @@
 import https from 'node:https';
-import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { promises as fs } from 'node:fs';
 import { EventEmitter } from 'node:events';
 import WebSocket from 'ws';
 import { createCsr, readSecret, writeSecret, lockDownDir } from '@it-eyes/node-common';
-import { PROTOCOL_VERSION, PRIVACY_NOTICE_VERSION, ServerToDeviceSchema, type DeviceToServer, type EnrollResponse } from '@it-eyes/shared';
+import { DeviceToServerSchema, PROTOCOL_VERSION, PRIVACY_NOTICE_VERSION, ServerToDeviceSchema, type DeviceToServer, type EnrollResponse, type ServerToDevice } from '@it-eyes/shared';
 import { CpuMeter, metrics, software, systemInfo } from './probes/probes.js';
+import { healthReport } from './probes/health.js';
+import { TrayHub, type TraySession } from './trayHub.js';
 
 export interface EnrollBundle { kind: 'it-eyes-enroll'; version: 1; serverUrl: string; caPem: string; enrollToken: string }
 interface Identity { deviceId: string; certPem: string; keyPem: string; serverUrl: string; caPem: string }
@@ -20,7 +21,10 @@ export interface TrayStatus { type: 'status'; state: CollectorState; hostname: s
 export interface CollectorOptions {
   dataDir: string;
   pipePath: string;
+  sessionsDir: string;
   pollMs?: number;
+  /** Delay before the first health report after connecting. */
+  firstHealthMs?: number;
   softwareEveryMs?: number;
   systemEveryMs?: number;
   log?: (msg: string) => void;
@@ -51,8 +55,8 @@ export class Collector extends EventEmitter {
   deviceId: string | null = null;
   private ws: WebSocket | null = null;
   private timers: NodeJS.Timeout[] = [];
-  private pipe: net.Server | null = null;
-  private pipeClients = new Set<net.Socket>();
+  private trays: TrayHub | null = null;
+  private remoteSessions = new Map<string, ServerToDevice & { type: 'session' }>();
   private stopped = false;
   private backoff = 1000;
   private cpu = new CpuMeter();
@@ -60,7 +64,7 @@ export class Collector extends EventEmitter {
 
   constructor(opts: CollectorOptions) {
     super();
-    this.o = { pollMs: 30_000, softwareEveryMs: 6 * 3600_000, systemEveryMs: 10 * 60_000, log: (m) => console.log(`[collector] ${m}`), ...opts };
+    this.o = { pollMs: 30_000, firstHealthMs: 30_000, softwareEveryMs: 6 * 3600_000, systemEveryMs: 10 * 60_000, log: (m) => console.log(`[collector] ${m}`), ...opts };
   }
 
   private file(n: string) { return path.join(this.o.dataDir, n); }
@@ -137,7 +141,12 @@ export class Collector extends EventEmitter {
     if (!this.stopped) this.timers.push(setTimeout(() => void fn(), this.o.pollMs));
   }
 
-  private send(m: DeviceToServer) { if (this.ws?.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m)); }
+  /** Returns false if the server is not connected (the message is dropped; the tray shows an error). */
+  send(m: DeviceToServer): boolean {
+    if (this.ws?.readyState !== WebSocket.OPEN) return false;
+    this.ws.send(JSON.stringify(m));
+    return true;
+  }
 
   private connect(id: Identity): void {
     if (this.stopped) return;
@@ -163,17 +172,27 @@ export class Collector extends EventEmitter {
         const tick = async () => { try { this.send({ type: 'metrics', metrics: await metrics(this.cpu) }); } catch (e) { this.o.log(`metrics failed: ${(e as Error).message}`); } };
         const sys = async () => { try { this.send({ type: 'system', system: await systemInfo() }); } catch (e) { this.o.log(`system failed: ${(e as Error).message}`); } };
         const sw = async () => { try { this.send({ type: 'software', items: await software() }); } catch (e) { this.o.log(`software failed: ${(e as Error).message}`); } };
+        let lastHealth = Date.now() - msg.healthIntervalSec * 1000;
+        const health = async () => {
+          const since = Math.ceil((Date.now() - lastHealth) / 1000) + 60;
+          lastHealth = Date.now();
+          try { this.send({ type: 'health', report: await healthReport(msg.watchedServices, since, id.serverUrl) }); } catch (e) { this.o.log(`health failed: ${(e as Error).message}`); }
+        };
         void tick();
         void sw();
-        loops.push(setInterval(tick, interval * 1000), setInterval(sys, this.o.systemEveryMs), setInterval(sw, this.o.softwareEveryMs));
+        for (const t of this.trays?.sessions ?? []) this.send({ type: 'chatSync', userName: t.userName, sinceId: 0 });
+        loops.push(setInterval(tick, interval * 1000), setInterval(sys, this.o.systemEveryMs), setInterval(sw, this.o.softwareEveryMs), setInterval(health, msg.healthIntervalSec * 1000));
+        const first = setTimeout(health, this.o.firstHealthMs);
+        loops.push(first);
       } else if (msg.type === 'error') this.o.log(`server error: ${msg.code} ${msg.message}`);
+      else { this.toTrays(msg); this.emit('server', msg); }
     });
     ws.on('unexpected-response', (_req, res) => {
       this.o.log(`server refused connection: HTTP ${res.statusCode}`);
       if (res.statusCode === 403) this.emit('revoked');
     });
     ws.on('close', (code, reason) => {
-      loops.forEach(clearInterval);
+      loops.forEach((t) => clearTimeout(t));
       if (this.ws === ws) this.ws = null;
       if (this.stopped) return;
       this.o.log(`disconnected (${code} ${reason.toString()}); retry in ${this.backoff / 1000}s`);
@@ -184,53 +203,81 @@ export class Collector extends EventEmitter {
     ws.on('error', (e) => this.o.log(`ws error: ${e.message}`));
   }
 
-  // --- Local pipe for the tray app (newline-delimited JSON) ---
+  // --- Tray apps (authenticated pipe, see trayHub.ts) ---
   private status(): TrayStatus {
     return { type: 'status', state: this.state, hostname: os.hostname(), fingerprint: this.fingerprint, adminName: this.adminName, noticeVersion: PRIVACY_NOTICE_VERSION };
   }
-  private broadcastStatus() { const s = JSON.stringify(this.status()) + '\n'; for (const c of this.pipeClients) c.write(s); }
+  private broadcastStatus() { this.trays?.broadcast(this.status()); }
 
   private async startPipe(): Promise<void> {
-    if (process.platform !== 'win32') await fs.rm(this.o.pipePath, { force: true });
-    this.pipe = net.createServer((sock) => {
-      if (this.pipeClients.size > 20) { sock.destroy(); return; }
-      this.pipeClients.add(sock);
-      sock.setEncoding('utf8');
-      let buf = '';
-      sock.on('data', (chunk: string) => {
-        buf += chunk;
-        if (buf.length > 64 * 1024) { sock.destroy(); return; }
-        let i: number;
-        while ((i = buf.indexOf('\n')) >= 0) {
-          const line = buf.slice(0, i); buf = buf.slice(i + 1);
-          this.onTrayMessage(sock, line);
-        }
-      });
-      sock.on('close', () => this.pipeClients.delete(sock));
-      sock.on('error', () => sock.destroy());
-      sock.write(JSON.stringify(this.status()) + '\n');
+    this.trays = new TrayHub({
+      pipePath: this.o.pipePath,
+      sessionsDir: this.o.sessionsDir,
+      log: this.o.log,
+      onAuthenticated: (s) => {
+        s.send(this.status());
+        for (const r of this.remoteSessions.values()) s.send(r);
+        // Fetch this user's conversations (the server only returns their own).
+        this.send({ type: 'chatSync', userName: s.userName, sinceId: 0 });
+        this.emit('tray', s.userName);
+      },
+      onMessage: (s, m) => this.onTrayMessage(s, m),
     });
-    await new Promise<void>((resolve, reject) => { this.pipe!.once('error', reject); // readableAll/writableAll: the tray runs as a normal user, the Collector as SYSTEM/admin.
-      // Without them Windows gives non-admin users read-only access and the tray cannot connect.
-      // Any local process can therefore talk to this pipe: it only carries status and the privacy acknowledgement.
-      // Phase 2 adds per-session authentication before chat goes through it.
-      this.pipe!.listen({ path: this.o.pipePath, readableAll: true, writableAll: true }, () => resolve()); });
+    await this.trays.start();
   }
 
-  private onTrayMessage(sock: net.Socket, line: string) {
-    let m: { type?: string; userName?: unknown; lang?: unknown; noticeVersion?: unknown };
-    try { m = JSON.parse(line); } catch { return; }
-    if (m.type === 'getStatus') sock.write(JSON.stringify(this.status()) + '\n');
-    else if (m.type === 'privacyAck' && typeof m.userName === 'string' && typeof m.lang === 'string' && typeof m.noticeVersion === 'number') {
-      this.send({ type: 'privacyAck', userName: m.userName.slice(0, 256), lang: m.lang.slice(0, 8), noticeVersion: m.noticeVersion });
+  private onTrayMessage(s: TraySession, m: Record<string, unknown>) {
+    const userName = s.userName; // always the authenticated account, never a name sent by the tray
+    const str = (v: unknown, max: number) => (typeof v === 'string' ? v.slice(0, max) : '');
+    switch (m.type) {
+      case 'getStatus': s.send(this.status()); break;
+      case 'privacyAck':
+        if (typeof m.noticeVersion === 'number') this.send({ type: 'privacyAck', userName, lang: str(m.lang, 8), noticeVersion: m.noticeVersion });
+        break;
+      case 'chatSend': {
+        const att = m.attachment as { name?: unknown; mime?: unknown; dataB64?: unknown } | null | undefined;
+        const msg: DeviceToServer = {
+          type: 'chatSend', userName, ticketId: typeof m.ticketId === 'number' ? m.ticketId : null, body: str(m.body, 4000), lang: str(m.lang, 8),
+          attachment: att && (att.mime === 'image/png' || att.mime === 'image/jpeg') && typeof att.dataB64 === 'string' ? { name: str(att.name, 200), mime: att.mime, dataB64: att.dataB64 } : null,
+        };
+        const parsed = DeviceToServerSchema.safeParse(msg);
+        const ok = parsed.success && this.send(parsed.data);
+        s.send({ type: 'sendResult', ref: m.ref ?? null, ok, error: ok ? null : parsed.success ? 'offline' : 'invalid' });
+        break;
+      }
+      case 'chatSync': this.send({ type: 'chatSync', userName, sinceId: typeof m.sinceId === 'number' ? Math.max(0, Math.floor(m.sinceId)) : 0 }); break;
+      case 'chatRead':
+        if (typeof m.ticketId === 'number' && typeof m.upToId === 'number') this.send({ type: 'chatRead', userName, ticketId: m.ticketId, upToId: m.upToId });
+        break;
+      default: break;
     }
   }
+
+  /** Server messages for employees: per-user ones go only to that user's authenticated trays. */
+  private toTrays(msg: ServerToDevice) {
+    if (!this.trays) return;
+    switch (msg.type) {
+      case 'notify': case 'chat':
+        for (const t of this.trays.forUser(msg.userName)) t.send(msg);
+        break;
+      case 'announcement': this.trays.broadcast(msg); break;
+      case 'session': {
+        const key = msg.kind;
+        if (msg.active) this.remoteSessions.set(key, msg); else this.remoteSessions.delete(key);
+        this.trays.broadcast(msg);
+        break;
+      }
+      default: break;
+    }
+  }
+
+  /** Windows users with a connected tray (for the server: who is at the PC). */
+  trayUsers(): string[] { return [...new Set([...(this.trays?.sessions ?? [])].map((s) => s.userName))]; }
 
   async stop(): Promise<void> {
     this.stopped = true;
     this.timers.forEach(clearTimeout);
     this.ws?.terminate();
-    for (const c of this.pipeClients) c.destroy();
-    await new Promise<void>((r) => (this.pipe ? this.pipe.close(() => r()) : r()));
+    await this.trays?.stop();
   }
 }

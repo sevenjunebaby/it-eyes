@@ -4,9 +4,11 @@ import { LANGUAGES, type AuditEntry, type DeviceDetail, type DeviceSummary, type
 import { applyLang } from './i18n';
 import { fmtBytes, fmtDate, fmtPct, reasonText } from './format';
 import { LineChart } from './LineChart';
+import { Announcements, TicketList, TicketView } from './Tickets';
+import { Settings } from './Settings';
 
 const api = window.iteyes;
-type View = { name: 'dashboard' } | { name: 'device'; id: string } | { name: 'pending' } | { name: 'audit' };
+type View = { name: 'dashboard' } | { name: 'device'; id: string } | { name: 'pending' } | { name: 'audit' } | { name: 'tickets' } | { name: 'ticket'; id: number } | { name: 'announce' } | { name: 'settings' };
 
 function LangPicker({ lang, onChange }: { lang: string; onChange: (l: string) => void }) {
   const { t } = useTranslation();
@@ -83,27 +85,33 @@ function Shell({ me, lang, onLang, onLogout }: { me: string; lang: string; onLan
   const [devices, setDevices] = useState<DeviceSummary[]>([]);
   const [pendingCount, setPendingCount] = useState(0);
   const [live, setLive] = useState(false);
+  const [openTickets, setOpenTickets] = useState(0);
+  const loadTickets = useCallback(() => void api.api<Array<{ state: string }>>('GET', '/api/admin/tickets?state=new').then((r) => setOpenTickets(r.length)), []);
 
-  const refresh = useCallback(() => { void api.devices().then(setDevices); void api.pending().then((p) => setPendingCount(p.length)); }, []);
+  const refresh = useCallback(() => { void api.devices().then(setDevices); void api.pending().then((p) => setPendingCount(p.length)); loadTickets(); }, [loadTickets]);
   useEffect(() => {
     refresh();
     return api.onPush((m) => {
       if (m.type === 'deviceUpdate') setDevices((ds) => { const i = ds.findIndex((d) => d.id === m.device.id); if (m.device.status !== 'approved') return ds.filter((d) => d.id !== m.device.id); if (i < 0) return [...ds, m.device]; const c = ds.slice(); c[i] = m.device; return c; });
       else if (m.type === 'pendingChanged') void api.pending().then((p) => setPendingCount(p.length));
+      else if (m.type === 'ticketUpdate') loadTickets();
       else if (m.type === 'connection') { setLive(m.connected); if (m.connected) refresh(); }
     });
-  }, [refresh]);
+  }, [refresh, loadTickets]);
 
   const nav = (v: View, label: string, badge?: number) => (
-    <button className={view.name === v.name ? 'active' : ''} onClick={() => setView(v)}>{label}{badge ? <span className="badge">{badge}</span> : null}</button>
+    <button className={view.name === v.name || (v.name === 'tickets' && view.name === 'ticket') ? 'active' : ''} onClick={() => setView(v)}>{label}{badge ? <span className="badge">{badge}</span> : null}</button>
   );
   return (
     <div className="shell">
       <aside>
         <div className="brand">IT EYES</div>
         {nav({ name: 'dashboard' }, t('nav.dashboard'))}
+        {nav({ name: 'tickets' }, t('nav.tickets'), openTickets)}
+        {nav({ name: 'announce' }, t('nav.announce'))}
         {nav({ name: 'pending' }, t('nav.pending'), pendingCount)}
         {nav({ name: 'audit' }, t('nav.audit'))}
+        {nav({ name: 'settings' }, t('nav.settings'))}
         <div className="spacer" />
         <div className={`live ${live ? 'on' : ''}`}>● {live ? 'live' : 'offline'}</div>
         <div className="me">{me}</div>
@@ -112,7 +120,11 @@ function Shell({ me, lang, onLang, onLogout }: { me: string; lang: string; onLan
       </aside>
       <main>
         {view.name === 'dashboard' && <Dashboard devices={devices} open={(id) => setView({ name: 'device', id })} />}
-        {view.name === 'device' && <Device id={view.id} back={() => setView({ name: 'dashboard' })} />}
+        {view.name === 'device' && <Device id={view.id} back={() => setView({ name: 'dashboard' })} openTicket={(id) => setView({ name: 'ticket', id })} />}
+        {view.name === 'tickets' && <TicketList open={(id) => setView({ name: 'ticket', id })} />}
+        {view.name === 'ticket' && <TicketView id={view.id} back={() => setView({ name: 'tickets' })} openDevice={(id) => setView({ name: 'device', id })} />}
+        {view.name === 'announce' && <Announcements />}
+        {view.name === 'settings' && <Settings />}
         {view.name === 'pending' && <Pending />}
         {view.name === 'audit' && <Audit />}
       </main>
@@ -183,7 +195,7 @@ function Dashboard({ devices, open }: { devices: DeviceSummary[]; open: (id: str
   );
 }
 
-function Device({ id, back }: { id: string; back: () => void }) {
+function Device({ id, back, openTicket }: { id: string; back: () => void; openTicket: (id: number) => void }) {
   const { t } = useTranslation();
   const [d, setD] = useState<DeviceDetail | null>(null);
   const [sw, setSw] = useState('');
@@ -205,6 +217,9 @@ function Device({ id, back }: { id: string; back: () => void }) {
         <dt>{t('device.enrolled')}</dt><dd>{fmtDate(d.enrolledAt)}</dd>
         <dt>{t('dashboard.colDisk')}</dt><dd><bdi dir="ltr">{d.disks.map((k) => `${k.drive} ${fmtBytes(k.freeBytes)} / ${fmtBytes(k.totalBytes)}`).join(' · ') || '—'}</bdi></dd>
       </dl>
+      <h2>{t('tickets.title')}</h2>
+      <TicketList deviceId={d.id} open={openTicket} />
+      <HealthPanel h={(d as DeviceDetail & { healthReport?: HealthSnapshot | null }).healthReport ?? null} />
       <h2>{t('device.history')}</h2>
       {times.length < 2 ? <p className="muted">{t('device.noData')}</p> : (
         <LineChart times={times} series={[
@@ -265,5 +280,38 @@ function Audit() {
       </table>
       {rows.length >= 200 && <button onClick={() => void api.audit(rows[rows.length - 1]!.id).then((more) => setRows((r) => [...r, ...more]))}>…</button>}
     </section>
+  );
+}
+
+type HealthSnapshot = {
+  receivedAt: number;
+  smart: Array<{ disk: string; status: string }>; services: Array<{ name: string; displayName: string; status: string; startType: string }>;
+  av: { products: Array<{ name: string; enabled: boolean }>; defenderRealtime: boolean | null } | null;
+  firewall: { domain: boolean | null; private: boolean | null; public: boolean | null } | null;
+  updates: { failedCount7d: number; rebootPending: boolean | null } | null;
+  network: { gatewayOk: boolean | null; dnsOk: boolean | null; serverLatencyMs: number | null } | null;
+  temperatureC: number | null; events: Array<{ ts: number; source: string; eventId: number; level: number; message: string }>;
+};
+
+/** Raw health facts from the last report (technical, admin only). */
+function HealthPanel({ h }: { h: HealthSnapshot | null }) {
+  if (!h) return null;
+  const yn = (v: boolean | null | undefined) => (v === null || v === undefined ? '?' : v ? 'on' : 'OFF');
+  return (
+    <details className="panel" open>
+      <summary>Health — {fmtDate(h.receivedAt)}</summary>
+      <dl className="facts">
+        <dt>SMART</dt><dd>{h.smart.map((s) => `${s.disk}: ${s.status}`).join(' · ') || '—'}</dd>
+        <dt>Antivirus</dt><dd>{h.av ? `${h.av.products.map((p) => `${p.name} ${p.enabled ? 'on' : 'OFF'}`).join(', ') || '—'} · Defender real-time ${yn(h.av.defenderRealtime)}` : '—'}</dd>
+        <dt>Firewall</dt><dd>{h.firewall ? `domain ${yn(h.firewall.domain)} · private ${yn(h.firewall.private)} · public ${yn(h.firewall.public)}` : '—'}</dd>
+        <dt>Windows Update</dt><dd>{h.updates ? `${h.updates.failedCount7d} failures (7 days)${h.updates.rebootPending ? ' · restart pending' : ''}` : '—'}</dd>
+        <dt>Network</dt><dd>{h.network ? `gateway ${yn(h.network.gatewayOk)} · DNS ${yn(h.network.dnsOk)} · server ${h.network.serverLatencyMs === null ? '?' : Math.round(h.network.serverLatencyMs) + ' ms'}` : '—'}</dd>
+        <dt>Temperature</dt><dd>{h.temperatureC === null ? 'not exposed by this PC' : `${Math.round(h.temperatureC)} °C`}</dd>
+        <dt>Services</dt><dd>{h.services.map((s) => <span key={s.name} className={s.status === 'Running' ? '' : 'error'}>{s.name} ({s.status}) </span>)}</dd>
+      </dl>
+      {h.events.length > 0 && (
+        <table className="grid-table compact"><tbody>{h.events.slice(0, 20).map((e, i) => <tr key={i}><td>{fmtDate(e.ts)}</td><td>{e.level === 1 ? 'Critical' : 'Error'}</td><td>{e.source} {e.eventId}</td><td className="small details" title={e.message}>{e.message}</td></tr>)}</tbody></table>
+      )}
+    </details>
   );
 }
