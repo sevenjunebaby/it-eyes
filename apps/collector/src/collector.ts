@@ -9,6 +9,7 @@ import { DeviceToServerSchema, PROTOCOL_VERSION, PRIVACY_NOTICE_VERSION, ServerT
 import { CpuMeter, metrics, software, systemInfo } from './probes/probes.js';
 import { healthReport } from './probes/health.js';
 import { TrayHub, type TraySession } from './trayHub.js';
+import { installMeshAgent } from './mesh.js';
 
 export interface EnrollBundle { kind: 'it-eyes-enroll'; version: 1; serverUrl: string; caPem: string; enrollToken: string }
 interface Identity { deviceId: string; certPem: string; keyPem: string; serverUrl: string; caPem: string }
@@ -185,6 +186,7 @@ export class Collector extends EventEmitter {
         const first = setTimeout(health, this.o.firstHealthMs);
         loops.push(first);
       } else if (msg.type === 'error') this.o.log(`server error: ${msg.code} ${msg.message}`);
+      else if (msg.type === 'meshInstall') void this.meshInstall(id);
       else { this.toTrays(msg); this.emit('server', msg); }
     });
     ws.on('unexpected-response', (_req, res) => {
@@ -201,6 +203,20 @@ export class Collector extends EventEmitter {
       this.backoff = Math.min(this.backoff * 2, 5 * 60_000);
     });
     ws.on('error', (e) => this.o.log(`ws error: ${e.message}`));
+  }
+
+  private meshBusy = false;
+  private async meshInstall(id: Identity) {
+    if (this.meshBusy) return;
+    this.meshBusy = true;
+    try {
+      await installMeshAgent(id, this.o.dataDir);
+      this.o.log('remote agent installed');
+      this.send({ type: 'meshStatus', installed: true, error: null });
+    } catch (e) {
+      this.o.log(`remote agent install failed: ${(e as Error).message}`);
+      this.send({ type: 'meshStatus', installed: false, error: (e as Error).message.slice(0, 500) });
+    } finally { this.meshBusy = false; }
   }
 
   // --- Tray apps (authenticated pipe, see trayHub.ts) ---

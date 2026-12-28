@@ -71,3 +71,6 @@ textarea { font: inherit; padding: 8px; border: 1px solid var(--line); border-ra
 .settings form { max-width: 900px; }
 ul.plain { list-style: none; padding: 0; } ul.plain li { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin-block-end: 8px; white-space: pre-wrap; }
 details { margin-block: 12px; }
+label.inline { flex-direction: row; align-items: center; gap: 6px; margin-block: 8px 4px; color: var(--text); }
+input.wide { width: 100%; }
+.panel.remote .row { margin-block-end: 8px; }

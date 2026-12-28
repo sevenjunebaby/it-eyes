@@ -10,6 +10,11 @@ export interface ServerConfig {
   /** Host names / IPs written into the server certificate. Clients must use one of these in the URL. */
   serverNames: string[];
   serverIps: string[];
+  /** MeshCentral (remote control) HTTPS port, and whether IT EYES starts it. */
+  meshPort: number;
+  remoteEnabled: boolean;
+  /** Ollama (local AI). */
+  ollamaUrl: string;
 }
 
 export function defaultDataDir(): string {
@@ -32,5 +37,8 @@ export function loadConfig(dataDir = defaultDataDir()): ServerConfig {
     allowedNetworks: c.allowedNetworks ?? DEFAULT_NETWORKS,
     serverNames: c.serverNames ?? [],
     serverIps: c.serverIps ?? [],
+    meshPort: c.meshPort ?? 4430,
+    remoteEnabled: c.remoteEnabled ?? true,
+    ollamaUrl: c.ollamaUrl ?? 'http://127.0.0.1:11434',
   };
 }

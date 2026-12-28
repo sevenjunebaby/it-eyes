@@ -53,6 +53,15 @@ export const fr: Resources = {
     empty: "Aucune conversation. Cliquez sur « J'ai besoin d'aide » pour contacter l'informatique.", you: 'Vous', it: 'Informatique', system: 'IT EYES', offline: "Non connecté. Votre message n'a pas été envoyé.",
     sending: 'Envoi…', closed: 'Résolu', announcement: "Annonce de l'informatique", notConnected: 'En attente du service IT EYES…',
   },
+  remote: {
+    title: 'Assistance à distance', view: "Voir l'écran", control: 'Contrôle total', terminal: 'Terminal', files: 'Fichiers', restart: 'Redémarrer le PC', install: "Installer l'agent distant",
+    serverNotReady: 'Serveur distant : {{state}}', noAgent: 'Agent distant pas encore installé', agentOnline: 'Agent en ligne', agentOffline: 'Agent hors ligne',
+    unattended: "Personne n'est devant le PC (pas de demande ; l'utilisateur voit quand même un avis et la bannière)", reason: "Motif (obligatoire, enregistré dans le journal d'audit)",
+    policy: "L'utilisateur voit toujours une bannière avec votre nom. Le contrôle total, le terminal et les fichiers lui demandent son accord. Chaque session est enregistrée.",
+    openedView: "Session en lecture seule ouverte. L'utilisateur voit une bannière.", openedConsent: "En attente de l'accord de l'utilisateur sur son PC…", openedUnattended: 'Session sans utilisateur ouverte et enregistrée avec votre motif.',
+    restartConfirm: "Redémarrer ce PC maintenant ? L'utilisateur peut perdre son travail non enregistré.", restartSent: 'Redémarrage envoyé.', installSent: "Installation demandée. Cela prend environ une minute.",
+    kind_view: 'visualisation', kind_control: 'contrôle', kind_terminal: 'terminal', kind_files: 'fichiers',
+  },
   privacy: {
     title: 'IT EYES sur ce PC',
     intro: "Votre entreprise utilise IT EYES pour que l'équipe informatique trouve et règle rapidement les problèmes de PC.",

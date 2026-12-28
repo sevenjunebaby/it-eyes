@@ -17,5 +17,6 @@ export interface AdminApi {
   revoke(deviceId: string): Promise<void>;
   audit(beforeId?: number): Promise<AuditEntry[]>;
   api<T = unknown>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T>;
+  openRemote(deviceId: string, kind: 'view' | 'control' | 'terminal' | 'files', unattended: boolean, reason: string | null): Promise<{ ok: boolean }>;
   onPush(cb: (msg: AdminPush | { type: 'sessionExpired' } | { type: 'connection'; connected: boolean }) => void): () => void;
 }

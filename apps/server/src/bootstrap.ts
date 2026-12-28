@@ -27,7 +27,7 @@ export async function initServer(dataDir: string, names: string[], ips: string[]
   const srv = await issueWithNewKey(ca, 'server', names[0] ?? ips[0] ?? 'it-eyes-server', { dnsNames: names, ips, days: 5 * 365 });
   await writeSecret(sp.serverKey, srv.privateKeyPem);
   await fs.writeFile(sp.serverCert, srv.certPem);
-  const cfg: Omit<ServerConfig, 'dataDir'> = { port, bindHost: '0.0.0.0', allowedNetworks: DEFAULT_NETWORKS, serverNames: names, serverIps: ips };
+  const cfg: Omit<ServerConfig, 'dataDir'> = { port, bindHost: '0.0.0.0', allowedNetworks: DEFAULT_NETWORKS, serverNames: names, serverIps: ips, meshPort: 4430, remoteEnabled: true, ollamaUrl: 'http://127.0.0.1:11434' };
   await fs.writeFile(configPath(dataDir), JSON.stringify(cfg, null, 2));
   const core = await openCore(dataDir);
   core.audit.log('system', 'server.initialised', null, { names, ips });

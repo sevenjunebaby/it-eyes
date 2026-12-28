@@ -1,5 +1,6 @@
 import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, type IpcMainInvokeEvent } from 'electron';
 import { promises as fs } from 'node:fs';
+import { X509Certificate } from 'node:crypto';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { pickLang } from '@it-eyes/shared';
@@ -114,7 +115,41 @@ function registerIpc() {
     if (!['GET', 'POST', 'PUT'].includes(m) || !/^\/api\/admin\/[\w\-/?=&.%]*$/.test(pathStr) || pathStr.includes('..')) throw new Error('bad request');
     return requireClient().request(m, pathStr, body === undefined ? undefined : body);
   });
+  // Remote session: ask the server for a one-time MeshCentral link, then open it in an isolated window.
+  handle('openRemote', async (deviceId: unknown, kind: unknown, unattended: unknown, reason: unknown) => {
+    const k = str(kind, 10);
+    if (!['view', 'control', 'terminal', 'files'].includes(k)) throw new Error('bad kind');
+    const r = await requireClient().request<{ url: string; certFingerprint256: string; origin: string }>('POST', `/api/admin/devices/${id(deviceId)}/remote/session`,
+      { kind: k, unattended: unattended === true, reason: typeof reason === 'string' ? reason.slice(0, 500) : null });
+    openMeshWindow(r.url, r.origin, r.certFingerprint256, k);
+    return { ok: true };
+  });
   handle('audit', (before: unknown) => requireClient().request('GET', `/api/admin/audit?limit=200${typeof before === 'number' ? `&before=${Math.floor(before)}` : ''}`));
+}
+
+/**
+ * MeshCentral runs in its own in-memory browser session: nothing is stored on disk, only MeshCentral's exact
+ * certificate (pinned SHA-256) is accepted, and navigation outside its origin is blocked.
+ */
+let meshSeq = 0;
+function openMeshWindow(url: string, origin: string, fingerprint256: string, kind: string) {
+  const ses = session.fromPartition(`mesh-${++meshSeq}`, { cache: false });
+  ses.setCertificateVerifyProc((req, cb) => {
+    try {
+      const fp = new X509Certificate(req.certificate.data).fingerprint256;
+      cb(fp === fingerprint256 && origin.includes(`//${req.hostname}:`) ? 0 : -2);
+    } catch { cb(-2); }
+  });
+  ses.setPermissionRequestHandler((_wc, perm, cb) => cb(perm === 'clipboard-sanitized-write' || perm === 'fullscreen'));
+  const w = new BrowserWindow({
+    width: 1280, height: 860, title: `IT EYES — ${kind}`, autoHideMenuBar: true, show: process.env.ITEYES_HIDE_WINDOWS !== '1',
+    webPreferences: { session: ses, contextIsolation: true, sandbox: true, nodeIntegration: false },
+  });
+  w.removeMenu();
+  w.webContents.setWindowOpenHandler(() => ({ action: 'deny' }));
+  w.webContents.on('will-navigate', (e, target) => { if (!target.startsWith(origin + '/')) e.preventDefault(); });
+  w.on('closed', () => { void ses.clearStorageData(); });
+  void w.loadURL(url);
 }
 
 function createWindow() {

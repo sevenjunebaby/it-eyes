@@ -11,10 +11,13 @@ import { HttpError, Router, parse, peerFingerprint, readJson, send, type Ctx } f
 import { AdminHub } from '../ws/adminHub.js';
 import { DeviceHub } from '../ws/deviceHub.js';
 import { registerAdminRoutes } from './adminRoutes.js';
+import { registerRemoteRoutes } from './remoteRoutes.js';
+import type { RemoteService } from '../remote/remote.js';
 
 export interface AppDeps extends Core {
   tls: { certPem: string; keyPem: string; caPem: string };
   allowedNetworks: string[];
+  remote?: RemoteService;
 }
 
 export interface AdminAuth { adminId: number; username: string; displayName: string; token: string; fp: string }
@@ -97,6 +100,33 @@ export function createApp(d: AppDeps): App {
   });
 
   registerAdminRoutes(router, d, { adminHub, deviceHub });
+  if (d.remote) {
+    const remote = d.remote;
+    registerRemoteRoutes(router, d, remote, deviceHub);
+    // Session start/end from MeshCentral: banner on the PC, live update for the admin.
+    remote.on('session', (s) => {
+      deviceHub.send(s.deviceId, { type: 'session', active: s.active, kind: s.kind, adminName: s.adminName, unattended: s.unattended, reason: s.reason });
+      adminHub.push({ type: 'remoteSession', deviceId: s.deviceId, active: s.active, kind: s.kind });
+    });
+    // Install the agent automatically on approved PCs that do not have it (at most once an hour per PC).
+    const lastAsk = new Map<string, number>();
+    const maybeInstall = (id: string) => {
+      if (remote.status().state !== 'ready' || remote.nodeFor(id)) return;
+      if (Date.now() - (lastAsk.get(id) ?? 0) < 3600_000) return;
+      lastAsk.set(id, Date.now());
+      deviceHub.send(id, { type: 'meshInstall' });
+    };
+    deviceHub.hooks.push({
+      onConnected: (id) => setTimeout(() => void remote.refreshNodes().then(() => maybeInstall(id)).catch(() => {}), 15_000),
+      onMessage: (id, m) => {
+        if (m.type === 'meshStatus') {
+          d.audit.log(`device:${id}`, m.installed ? 'remote.agent_installed' : 'remote.agent_install_failed', id, { error: m.error });
+          void remote.refreshNodes().catch(() => {});
+        }
+      },
+    });
+    remote.on('status', (st) => { if (st.state === 'ready') for (const id of deviceHub.sockets.keys()) maybeInstall(id); });
+  }
 
   server.on('request', (req, res) => {
     const ip = NetGuard.normalize(req.socket.remoteAddress);

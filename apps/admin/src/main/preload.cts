@@ -16,6 +16,7 @@ contextBridge.exposeInMainWorld('iteyes', {
   revoke: (deviceId: string) => call('revoke', deviceId),
   audit: (beforeId?: number) => call('audit', beforeId),
   api: (method: string, path: string, body?: unknown) => call('api', method, path, body),
+  openRemote: (deviceId: string, kind: string, unattended: boolean, reason: string | null) => call('openRemote', deviceId, kind, unattended, reason),
   onPush: (cb: (msg: unknown) => void) => {
     const h = (_e: unknown, msg: unknown) => cb(msg);
     ipcRenderer.on('iteyes:push', h);

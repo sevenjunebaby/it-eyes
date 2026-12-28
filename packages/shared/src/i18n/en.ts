@@ -52,6 +52,15 @@ export const en = {
     empty: 'No conversations yet. Click “I need help” to contact IT.', you: 'You', it: 'IT', system: 'IT EYES', offline: 'Not connected. Your message was not sent.',
     sending: 'Sending…', closed: 'Resolved', announcement: 'Announcement from IT', notConnected: 'Waiting for the IT EYES service…',
   },
+  remote: {
+    title: 'Remote support', view: 'View screen', control: 'Full control', terminal: 'Terminal', files: 'Files', restart: 'Restart PC', install: 'Install remote agent',
+    serverNotReady: 'Remote server: {{state}}', noAgent: 'Remote agent not installed yet', agentOnline: 'Agent online', agentOffline: 'Agent offline',
+    unattended: 'Nobody is at the PC (no prompt; the user still sees a notice and banner)', reason: 'Reason (required, recorded in the audit log)',
+    policy: 'The user always sees a banner with your name. Full control, terminal and files ask the user first. Every session is logged.',
+    openedView: 'View-only session opened. The user sees a banner.', openedConsent: 'Waiting for the user to accept on their PC…', openedUnattended: 'Unattended session opened and logged with your reason.',
+    restartConfirm: 'Restart this PC now? The user may lose unsaved work.', restartSent: 'Restart sent.', installSent: 'Install requested. It takes about a minute.',
+    kind_view: 'viewing', kind_control: 'control', kind_terminal: 'terminal', kind_files: 'files',
+  },
   privacy: {
     title: 'IT EYES on this PC',
     intro: 'Your company uses IT EYES so the IT team can find and fix PC problems quickly.',

@@ -6,6 +6,7 @@ import { fmtBytes, fmtDate, fmtPct, reasonText } from './format';
 import { LineChart } from './LineChart';
 import { Announcements, TicketList, TicketView } from './Tickets';
 import { Settings } from './Settings';
+import { RemotePanel } from './Remote';
 
 const api = window.iteyes;
 type View = { name: 'dashboard' } | { name: 'device'; id: string } | { name: 'pending' } | { name: 'audit' } | { name: 'tickets' } | { name: 'ticket'; id: number } | { name: 'announce' } | { name: 'settings' };
@@ -122,7 +123,8 @@ function Shell({ me, lang, onLang, onLogout }: { me: string; lang: string; onLan
         {view.name === 'dashboard' && <Dashboard devices={devices} open={(id) => setView({ name: 'device', id })} />}
         {view.name === 'device' && <Device id={view.id} back={() => setView({ name: 'dashboard' })} openTicket={(id) => setView({ name: 'ticket', id })} />}
         {view.name === 'tickets' && <TicketList open={(id) => setView({ name: 'ticket', id })} />}
-        {view.name === 'ticket' && <TicketView id={view.id} back={() => setView({ name: 'tickets' })} openDevice={(id) => setView({ name: 'device', id })} />}
+        {view.name === 'ticket' && <TicketView id={view.id} back={() => setView({ name: 'tickets' })} openDevice={(id) => setView({ name: 'device', id })}
+          side={(tk) => <RemotePanel deviceId={tk.deviceId} online={devices.find((x) => x.id === tk.deviceId)?.online ?? false} />} />}
         {view.name === 'announce' && <Announcements />}
         {view.name === 'settings' && <Settings />}
         {view.name === 'pending' && <Pending />}
@@ -217,6 +219,7 @@ function Device({ id, back, openTicket }: { id: string; back: () => void; openTi
         <dt>{t('device.enrolled')}</dt><dd>{fmtDate(d.enrolledAt)}</dd>
         <dt>{t('dashboard.colDisk')}</dt><dd><bdi dir="ltr">{d.disks.map((k) => `${k.drive} ${fmtBytes(k.freeBytes)} / ${fmtBytes(k.totalBytes)}`).join(' · ') || '—'}</bdi></dd>
       </dl>
+      <RemotePanel deviceId={d.id} online={d.online} />
       <h2>{t('tickets.title')}</h2>
       <TicketList deviceId={d.id} open={openTicket} />
       <HealthPanel h={(d as DeviceDetail & { healthReport?: HealthSnapshot | null }).healthReport ?? null} />
