@@ -58,6 +58,7 @@ async function waitFor(what, fn, ms) {
   throw new Error(`timed out waiting for ${what}${last ? `: ${last.message}` : ''}`);
 }
 
+if (!/^https:\/\/\d+\.\d+\.\d+\.\d+:8443$/.test(bundle.serverUrl)) throw new Error(`PCs should reach the server by its IP, got ${bundle.serverUrl}`);
 step(`server ${bundle.serverUrl}: unknown client certificates are refused`);
 await new Promise((resolve, reject) => {
   const r = https.request(bundle.serverUrl + '/api/admin/me', { ca: bundle.caPem, minVersion: 'TLSv1.3', timeout: 10000 }, (res) => { res.resume(); res.statusCode >= 400 ? resolve() : reject(new Error(`no-cert request got ${res.statusCode}`)); });
@@ -82,7 +83,7 @@ const dev = await waitFor('device online with metrics', async () => {
   const d = (await api('GET', '/api/admin/devices')).find((x) => x.hostname.toLowerCase() === host);
   return d && d.online && d.cpuPct !== null && d.ramPct !== null ? d : null;
 }, 240000);
-console.log(`device ${dev.id}: online, cpu ${dev.cpuPct}%, ram ${dev.ramPct}%, agent ${dev.agentVersion ?? '?'}`);
+console.log(`device ${dev.id}: online, cpu ${Math.round(dev.cpuPct)}%, ram ${Math.round(dev.ramPct)}%`);
 const detail = await api('GET', `/api/admin/devices/${dev.id}`);
 console.log(`Windows: ${detail.osName} ${detail.osVersion}; disks: ${detail.disks.map((x) => x.drive).join(', ')}; software: ${detail.software?.length ?? 0}`);
 
