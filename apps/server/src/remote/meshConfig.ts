@@ -52,7 +52,8 @@ export async function loadOrCreateSecrets(l: MeshLayout): Promise<MeshSecrets> {
     cookieKeyHex: randomBytes(80).toString('hex'),
     loginKey: randomBytes(24).toString('hex'),   // alphanumeric: MeshCentral web pages answer 404 without ?key=
     sessionKey: randomBytes(32).toString('hex'),
-    adminPass: randomBytes(24).toString('base64url') + 'Aa1!',
+    // Hex only: it is passed on MeshCentral's command line, where a leading '-' would be read as an option.
+    adminPass: `Aa1x${randomBytes(24).toString('hex')}`,
   };
   await fs.writeFile(f, JSON.stringify(s), { mode: 0o600 });
   return s;
