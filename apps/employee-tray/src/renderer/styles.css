@@ -1,0 +1,10 @@
+:root { font-family: 'Segoe UI', system-ui, 'Noto Sans Arabic', sans-serif; font-size: 15px; color: #1c2430; background: #fff; }
+body { margin: 0; } main { padding: 24px 28px; }
+.top { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+h1 { font-size: 20px; margin: 0; } h2 { font-size: 15px; margin-block: 18px 6px; }
+ul { margin: 0; padding-inline-start: 20px; line-height: 1.5; }
+.status { color: #6b7686; } .fp { font-family: Consolas, monospace; color: #6b7686; font-size: 12px; }
+.dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #9ca3af; }
+.dot.connected { background: #16a34a; } .dot.pending { background: #ea8a0c; }
+button { margin-block-start: 22px; font: inherit; padding: 9px 22px; background: #1d4ed8; color: #fff; border: none; border-radius: 6px; cursor: pointer; }
+select { font: inherit; padding: 4px 6px; }

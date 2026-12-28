@@ -1,0 +1,31 @@
+# dependencies / build output
+node_modules/
+dist/
+dist-*/
+out/
+release/
+*.tsbuildinfo
+
+# runtime data: never commit
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite*
+*.log
+logs/
+
+# secrets: never commit
+*.key
+*.pem
+*.crt
+*.cer
+*.p12
+*.pfx
+*.secret
+.env
+.env.*
+enroll*.json
+*admin-bundle*.json
+*-bundle.json
+secrets/

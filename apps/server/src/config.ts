@@ -1,0 +1,36 @@
+import { existsSync, readFileSync } from 'node:fs';
+import path from 'node:path';
+
+export interface ServerConfig {
+  dataDir: string;
+  port: number;
+  bindHost: string;
+  /** Only these networks may connect at all (checked before TLS data is read). */
+  allowedNetworks: string[];
+  /** Host names / IPs written into the server certificate. Clients must use one of these in the URL. */
+  serverNames: string[];
+  serverIps: string[];
+}
+
+export function defaultDataDir(): string {
+  if (process.env.ITEYES_DATA_DIR) return process.env.ITEYES_DATA_DIR;
+  return process.platform === 'win32' ? path.join(process.env.ProgramData ?? 'C:\\ProgramData', 'IT EYES', 'server') : path.resolve('data', 'server');
+}
+
+export const DEFAULT_NETWORKS = ['10.0.0.0/8', '172.16.0.0/12', '192.168.0.0/16', '127.0.0.0/8', '::1/128', 'fe80::/10'];
+
+export function configPath(dataDir: string): string { return path.join(dataDir, 'config.json'); }
+
+export function loadConfig(dataDir = defaultDataDir()): ServerConfig {
+  const p = configPath(dataDir);
+  if (!existsSync(p)) throw new Error(`No config at ${p}. Run: it-eyes-server init`);
+  const c = JSON.parse(readFileSync(p, 'utf8')) as Partial<ServerConfig>;
+  return {
+    dataDir,
+    port: c.port ?? 8443,
+    bindHost: c.bindHost ?? '0.0.0.0',
+    allowedNetworks: c.allowedNetworks ?? DEFAULT_NETWORKS,
+    serverNames: c.serverNames ?? [],
+    serverIps: c.serverIps ?? [],
+  };
+}

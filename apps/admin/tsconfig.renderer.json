@@ -1,0 +1,10 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": {
+    "rootDir": "src", "outDir": "dist/types-renderer", "tsBuildInfoFile": "dist/renderer.tsbuildinfo",
+    "lib": ["es2023", "dom", "dom.iterable"], "jsx": "react-jsx", "types": [],
+    "module": "esnext", "moduleResolution": "bundler", "emitDeclarationOnly": true
+  },
+  "include": ["src/renderer", "src/main/api-types.ts"],
+  "references": [{ "path": "../../packages/shared" }]
+}

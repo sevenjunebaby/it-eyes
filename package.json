@@ -1,0 +1,31 @@
+{
+  "name": "it-eyes",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "workspaces": [
+    "packages/shared",
+    "packages/node-common",
+    "apps/server",
+    "apps/collector",
+    "apps/admin",
+    "apps/employee-tray"
+  ],
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "build": "tsc -b packages/shared packages/node-common apps/server apps/collector && npm run build -w apps/admin -w apps/employee-tray",
+    "typecheck": "tsc -b packages/shared packages/node-common apps/server apps/collector apps/admin apps/employee-tray",
+    "test": "vitest run",
+    "server": "node apps/server/dist/main.js",
+    "server:cli": "node apps/server/dist/cli.js",
+    "collector": "node apps/collector/dist/main.js",
+    "check-secrets": "node scripts/check-secrets.mjs"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.8",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2"
+  }
+}

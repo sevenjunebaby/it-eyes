@@ -1,0 +1,6 @@
+{
+  "extends": "../../tsconfig.base.json",
+  "compilerOptions": { "rootDir": "src/main", "outDir": "dist/main", "tsBuildInfoFile": "dist/main.tsbuildinfo" },
+  "include": ["src/main"],
+  "references": [{ "path": "../../packages/shared" }]
+}
