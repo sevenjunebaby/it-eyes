@@ -113,5 +113,5 @@ Use **Settings › Apps** in Windows.
 - No keylogging, no webcam, no microphone, no screen recording.
 - When you view or control a screen, the employee sees a banner with your name.
 - Full control, terminal and file transfer ask the employee first. "Nobody at the PC" mode needs a written reason, still shows a notice, and is logged.
-- Every view, control session, command and file transfer is written to the audit log.
+- Every view, control session, terminal and file-transfer session (start, end, duration) and every command is written to the audit log.
 - Old metrics and logs are deleted automatically. You can change how long they are kept in **Settings**.

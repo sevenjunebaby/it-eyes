@@ -61,7 +61,7 @@ Cochez chaque case. Si une étape échoue, notez l'heure et regardez dans `C:\Pr
 ## D. Assistance à distance
 
 - [ ] **Voir l'écran** : E1 voit un avis et la bannière. Vous ne pouvez pas utiliser la souris ni le clavier.
-- [ ] **Terminal** et **Fichiers** demandent tous les deux l'accord de l'employé. Chaque transfert de fichier est dans le journal d'audit.
+- [ ] **Terminal** et **Fichiers** demandent tous les deux l'accord de l'employé. Chaque session terminal et fichiers (début, fin, durée) est dans le journal d'audit IT EYES. MeshCentral garde le détail fichier par fichier dans son propre journal.
 - [ ] **Personne devant le PC** :
   - [ ] Impossible de démarrer sans un motif d'au moins 10 caractères.
   - [ ] La bannière affiche le motif.

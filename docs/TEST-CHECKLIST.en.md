@@ -61,7 +61,7 @@ Tick each box. If a step fails, note the time and look in `C:\ProgramData\IT EYE
 ## D. Remote support
 
 - [ ] **View screen**: E1 sees a notice and the banner. You cannot use the mouse or keyboard.
-- [ ] **Terminal** and **Files** both ask the employee first. Each file transfer is in the audit log.
+- [ ] **Terminal** and **Files** both ask the employee first. Each terminal and file session (start, end, duration) is in the IT EYES audit log. MeshCentral keeps the per-file details in its own log.
 - [ ] **Nobody is at the PC**:
   - [ ] It cannot start without a reason of 10 characters or more.
   - [ ] The banner shows the reason.

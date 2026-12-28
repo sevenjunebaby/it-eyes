@@ -113,5 +113,5 @@ Passez par **Paramètres › Applications** de Windows.
 - Pas d'enregistrement des frappes, pas de webcam, pas de micro, pas d'enregistrement d'écran.
 - Quand vous voyez ou contrôlez un écran, l'employé voit une bannière avec votre nom.
 - Le contrôle total, le terminal et les fichiers demandent d'abord l'accord de l'employé. Le mode « personne devant le PC » exige un motif écrit, affiche quand même un avis et est enregistré.
-- Chaque visualisation, session de contrôle, commande et transfert de fichier est inscrit dans le journal d'audit.
+- Chaque visualisation, session de contrôle, session terminal ou fichiers (début, fin, durée) et chaque commande sont inscrits dans le journal d'audit.
 - Les anciennes mesures et les anciens journaux sont supprimés automatiquement. Vous réglez leur durée de conservation dans **Paramètres**.
