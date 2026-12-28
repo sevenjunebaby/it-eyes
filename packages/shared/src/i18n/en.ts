@@ -61,6 +61,16 @@ export const en = {
     restartConfirm: 'Restart this PC now? The user may lose unsaved work.', restartSent: 'Restart sent.', installSent: 'Install requested. It takes about a minute.',
     kind_view: 'viewing', kind_control: 'control', kind_terminal: 'terminal', kind_files: 'files',
   },
+  ai: {
+    title: 'AI assistant', enabled: 'Use the local AI (Ollama)', model: 'Model name', timeoutSec: 'Time limit (seconds)', numCtx: 'Context size (tokens)',
+    off: 'Turned off in Settings', unavailable: 'Ollama is not running. Everything else works.', noModel: 'Model {{model}} is not installed in Ollama',
+    ask: 'Ask the AI', again: 'Ask again', thinking: 'Thinking… (can take a minute)',
+    note: 'The AI only suggests. It never sends a message or runs a command: you review, edit and click. Passwords and keys are removed before anything is sent to the model.',
+    causes: 'Likely causes', checks: 'Steps to check', fix: 'Suggested PowerShell fix', reply: 'Draft reply to the user', sendReply: 'Send this reply', sent: 'Reply sent',
+    run: 'Run on the PC', running: 'Running…', confirmRun: 'Run this PowerShell on {{pc}} as SYSTEM? It is recorded in the audit log.',
+    confirmRisky: 'Warning: this script looks risky ({{warnings}}). Run it anyway?',
+    conf_low: 'low confidence', conf_medium: 'medium confidence', conf_high: 'high confidence', risk_low: 'low risk', risk_medium: 'medium risk', risk_high: 'high risk',
+  },
   privacy: {
     title: 'IT EYES on this PC',
     intro: 'Your company uses IT EYES so the IT team can find and fix PC problems quickly.',

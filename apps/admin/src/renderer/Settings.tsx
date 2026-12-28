@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const api = window.iteyes;
-type S = { detection: Record<string, number | string[]>; retention: Record<string, number>; retentionExtra: Record<string, number>; defaultLang: string; [k: string]: unknown };
+type S = { detection: Record<string, number | string[]>; retention: Record<string, number>; retentionExtra: Record<string, number>; defaultLang: string; ai: { enabled: boolean; model: string; timeoutSec: number; numCtx: number }; [k: string]: unknown };
 
 const DET = ['diskCritPct', 'diskCritGB', 'cpuPct', 'cpuMinutes', 'ramPct', 'ramMinutes', 'uptimeDays', 'offlineHours', 'tempC', 'notifyMaxPerHour', 'healthIntervalSec'] as const;
 const RET = ['rawMetricsDays', 'hourlyMetricsDays', 'auditDays'] as const;
@@ -36,6 +36,13 @@ export function Settings({ extra }: { extra?: React.ReactNode }) {
         <label>{t('settings.defaultLang')}
           <select value={s.defaultLang} onChange={(e) => setS({ ...s, defaultLang: e.target.value })}><option value="en">English</option><option value="fr">Français</option><option value="ar">العربية</option></select>
         </label>
+        <h2>{t('ai.title')}</h2>
+        <label className="inline"><input type="checkbox" checked={s.ai.enabled} onChange={(e) => setS({ ...s, ai: { ...s.ai, enabled: e.target.checked } })} /> {t('ai.enabled')}</label>
+        <div className="form-grid">
+          <label>{t('ai.model')}<input dir="ltr" value={s.ai.model} onChange={(e) => setS({ ...s, ai: { ...s.ai, model: e.target.value } })} /></label>
+          <label>{t('ai.timeoutSec')}<input type="number" dir="ltr" value={s.ai.timeoutSec} onChange={(e) => setS({ ...s, ai: { ...s.ai, timeoutSec: Number(e.target.value) } })} /></label>
+          <label>{t('ai.numCtx')}<input type="number" dir="ltr" value={s.ai.numCtx} onChange={(e) => setS({ ...s, ai: { ...s.ai, numCtx: Number(e.target.value) } })} /></label>
+        </div>
         <button className="primary">{t('common.save')}</button> {msg && <span className="muted">{msg}</span>}
       </form>
       {extra}

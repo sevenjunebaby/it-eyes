@@ -160,4 +160,16 @@ export const MIGRATIONS: string[] = [
     PRIMARY KEY (device_id, ts, source, event_id)
   ) WITHOUT ROWID;
   `,
+  /* 3: Phase 4 — AI suggestions (the model never acts; the admin approves) */ `
+  CREATE TABLE ai_suggestions (
+    id INTEGER PRIMARY KEY, ticket_id INTEGER NOT NULL REFERENCES tickets(id) ON DELETE CASCADE, created_at INTEGER NOT NULL,
+    model TEXT NOT NULL, duration_ms INTEGER NOT NULL, input_sha256 TEXT NOT NULL, output_json TEXT NOT NULL, warnings_json TEXT NOT NULL,
+    injection INTEGER NOT NULL DEFAULT 0, status TEXT NOT NULL DEFAULT 'new', requested_by TEXT NOT NULL
+  );
+  CREATE INDEX ai_suggestions_ticket ON ai_suggestions(ticket_id, id);
+  CREATE TABLE command_runs (
+    id INTEGER PRIMARY KEY, device_id TEXT NOT NULL, ticket_id INTEGER, suggestion_id INTEGER, admin TEXT NOT NULL, script TEXT NOT NULL,
+    started_at INTEGER NOT NULL, finished_at INTEGER, status TEXT NOT NULL, output TEXT
+  );
+  `,
 ];

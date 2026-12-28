@@ -57,7 +57,7 @@ export function TicketList({ open, deviceId }: { open: (id: number) => void; dev
   );
 }
 
-export function TicketView({ id, back, openDevice, side }: { id: number; back: () => void; openDevice: (id: string) => void; side?: (t: TicketDetail) => React.ReactNode }) {
+export function TicketView({ id, back, openDevice, side }: { id: number; back: () => void; openDevice: (id: string) => void; side?: (t: TicketDetail, reload: () => void) => React.ReactNode }) {
   const { t } = useTranslation();
   const [d, setD] = useState<TicketDetail | null>(null);
   const [text, setText] = useState('');
@@ -113,7 +113,7 @@ export function TicketView({ id, back, openDevice, side }: { id: number; back: (
             </form>
           ) : <p className="muted">{t('tickets.noUser')}</p>}
         </div>
-        {side && <div className="side">{side(d)}</div>}
+        {side && <div className="side">{side(d, load)}</div>}
       </div>
       <details><summary>{t('tickets.history')}</summary>
         <ul className="small">{d.history.map((h, i) => <li key={i}>{fmtDate(h.ts)} — {h.actor}: {h.fromState ?? '∅'} → {h.toState}{h.note ? ` (${h.note})` : ''}</li>)}</ul>

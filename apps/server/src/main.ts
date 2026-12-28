@@ -8,7 +8,7 @@ async function main() {
   const cfg = loadConfig();
   const core = await openCore(cfg.dataDir);
   const remote = new RemoteService(core, { port: cfg.meshPort, serverNames: cfg.serverNames, serverIps: cfg.serverIps, enabled: cfg.remoteEnabled, allowedNetworks: cfg.allowedNetworks });
-  const app = createApp({ ...core, tls: await loadServerTls(cfg.dataDir), allowedNetworks: cfg.allowedNetworks, remote });
+  const app = createApp({ ...core, tls: await loadServerTls(cfg.dataDir), allowedNetworks: cfg.allowedNetworks, remote, ollamaUrl: cfg.ollamaUrl });
 
   app.server.listen(cfg.port, cfg.bindHost, () => {
     console.log(`IT EYES server listening on https://${cfg.bindHost}:${cfg.port} (data: ${cfg.dataDir})`);

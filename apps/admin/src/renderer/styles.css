@@ -74,3 +74,11 @@ details { margin-block: 12px; }
 label.inline { flex-direction: row; align-items: center; gap: 6px; margin-block: 8px 4px; color: var(--text); }
 input.wide { width: 100%; }
 .panel.remote .row { margin-block-end: 8px; }
+.panel.ai .suggestion { margin-block-start: 10px; border-block-start: 1px solid var(--border); padding-block-start: 8px; }
+.panel.ai h4 { margin: 10px 0 4px; font-size: 13px; }
+.panel.ai textarea { width: 100%; }
+textarea.code, pre.code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; white-space: pre-wrap; }
+pre.code { background: var(--bg); padding: 8px; border-radius: 6px; max-height: 240px; overflow: auto; }
+.warn { background: #fff3cd; color: #664d03; padding: 6px 8px; border-radius: 6px; }
+.risk { font-size: 11px; padding: 1px 6px; border-radius: 8px; color: #fff; }
+.risk-low { background: #2e7d32; } .risk-medium { background: #ef6c00; } .risk-high { background: #c62828; }

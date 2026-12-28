@@ -11,6 +11,7 @@ export interface Settings {
   /** Language for problem texts when the employee's language is not known yet. */
   defaultLang: 'en' | 'fr' | 'ar';
   retentionExtra: { eventsDays: number; chatDays: number };
+  ai: { enabled: boolean; model: string; timeoutSec: number; numCtx: number };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -21,6 +22,7 @@ export const DEFAULT_SETTINGS: Settings = {
   detection: DEFAULT_DETECTION,
   defaultLang: 'en',
   retentionExtra: { eventsDays: 30, chatDays: 365 },
+  ai: { enabled: true, model: 'qwen2.5:7b-instruct', timeoutSec: 180, numCtx: 8192 },
 };
 
 export function getSettings(db: DB): Settings {
@@ -35,6 +37,7 @@ export function getSettings(db: DB): Settings {
     lockout: { ...DEFAULT_SETTINGS.lockout, ...stored.lockout },
     detection: { ...DEFAULT_SETTINGS.detection, ...stored.detection },
     retentionExtra: { ...DEFAULT_SETTINGS.retentionExtra, ...stored.retentionExtra },
+    ai: { ...DEFAULT_SETTINGS.ai, ...stored.ai },
   };
 }
 

@@ -62,6 +62,16 @@ export const fr: Resources = {
     restartConfirm: "Redémarrer ce PC maintenant ? L'utilisateur peut perdre son travail non enregistré.", restartSent: 'Redémarrage envoyé.', installSent: "Installation demandée. Cela prend environ une minute.",
     kind_view: 'visualisation', kind_control: 'contrôle', kind_terminal: 'terminal', kind_files: 'fichiers',
   },
+  ai: {
+    title: 'Assistant IA', enabled: "Utiliser l'IA locale (Ollama)", model: 'Nom du modèle', timeoutSec: 'Délai maximum (secondes)', numCtx: 'Taille du contexte (jetons)',
+    off: 'Désactivé dans les paramètres', unavailable: "Ollama n'est pas lancé. Tout le reste fonctionne.", noModel: "Le modèle {{model}} n'est pas installé dans Ollama",
+    ask: "Demander à l'IA", again: 'Redemander', thinking: 'Réflexion… (peut prendre une minute)',
+    note: "L'IA ne fait que proposer. Elle n'envoie jamais de message et n'exécute jamais de commande : vous relisez, modifiez et cliquez. Les mots de passe et les clés sont retirés avant tout envoi au modèle.",
+    causes: 'Causes probables', checks: 'Étapes de vérification', fix: 'Correctif PowerShell proposé', reply: "Brouillon de réponse à l'utilisateur", sendReply: 'Envoyer cette réponse', sent: 'Réponse envoyée',
+    run: 'Exécuter sur le PC', running: 'Exécution…', confirmRun: "Exécuter ce PowerShell sur {{pc}} en tant que SYSTEM ? C'est enregistré dans le journal d'audit.",
+    confirmRisky: 'Attention : ce script semble risqué ({{warnings}}). L’exécuter quand même ?',
+    conf_low: 'confiance faible', conf_medium: 'confiance moyenne', conf_high: 'confiance élevée', risk_low: 'risque faible', risk_medium: 'risque moyen', risk_high: 'risque élevé',
+  },
   privacy: {
     title: 'IT EYES sur ce PC',
     intro: "Votre entreprise utilise IT EYES pour que l'équipe informatique trouve et règle rapidement les problèmes de PC.",

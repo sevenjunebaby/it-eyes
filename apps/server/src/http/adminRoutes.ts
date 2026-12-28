@@ -134,5 +134,10 @@ export function mergeSettings(cur: Settings, b: Record<string, unknown>): Settin
   next.retentionExtra.eventsDays = num(rx.eventsDays, 1, 365, next.retentionExtra.eventsDays);
   next.retentionExtra.chatDays = num(rx.chatDays, 30, 3650, next.retentionExtra.chatDays);
   if (b.defaultLang === 'en' || b.defaultLang === 'fr' || b.defaultLang === 'ar') next.defaultLang = b.defaultLang;
+  const ai = (b.ai ?? {}) as Record<string, unknown>;
+  if (typeof ai.enabled === 'boolean') next.ai.enabled = ai.enabled;
+  if (typeof ai.model === 'string' && /^[\w.:/-]{1,100}$/.test(ai.model)) next.ai.model = ai.model;
+  next.ai.timeoutSec = num(ai.timeoutSec, 10, 900, next.ai.timeoutSec);
+  next.ai.numCtx = num(ai.numCtx, 2048, 131072, next.ai.numCtx);
   return next;
 }

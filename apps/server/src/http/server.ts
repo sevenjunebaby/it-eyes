@@ -13,11 +13,14 @@ import { DeviceHub } from '../ws/deviceHub.js';
 import { registerAdminRoutes } from './adminRoutes.js';
 import { registerRemoteRoutes } from './remoteRoutes.js';
 import type { RemoteService } from '../remote/remote.js';
+import { Assistant } from '../ai/assistant.js';
+import { registerAiRoutes } from './aiRoutes.js';
 
 export interface AppDeps extends Core {
   tls: { certPem: string; keyPem: string; caPem: string };
   allowedNetworks: string[];
   remote?: RemoteService;
+  ollamaUrl?: string;
 }
 
 export interface AdminAuth { adminId: number; username: string; displayName: string; token: string; fp: string }
@@ -100,6 +103,7 @@ export function createApp(d: AppDeps): App {
   });
 
   registerAdminRoutes(router, d, { adminHub, deviceHub });
+  registerAiRoutes(router, d, new Assistant(d, d.ollamaUrl ?? 'http://127.0.0.1:11434'), d.remote, adminHub);
   if (d.remote) {
     const remote = d.remote;
     registerRemoteRoutes(router, d, remote, deviceHub);

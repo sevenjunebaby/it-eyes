@@ -7,6 +7,7 @@ import { LineChart } from './LineChart';
 import { Announcements, TicketList, TicketView } from './Tickets';
 import { Settings } from './Settings';
 import { RemotePanel } from './Remote';
+import { AiPanel } from './Ai';
 
 const api = window.iteyes;
 type View = { name: 'dashboard' } | { name: 'device'; id: string } | { name: 'pending' } | { name: 'audit' } | { name: 'tickets' } | { name: 'ticket'; id: number } | { name: 'announce' } | { name: 'settings' };
@@ -124,7 +125,7 @@ function Shell({ me, lang, onLang, onLogout }: { me: string; lang: string; onLan
         {view.name === 'device' && <Device id={view.id} back={() => setView({ name: 'dashboard' })} openTicket={(id) => setView({ name: 'ticket', id })} />}
         {view.name === 'tickets' && <TicketList open={(id) => setView({ name: 'ticket', id })} />}
         {view.name === 'ticket' && <TicketView id={view.id} back={() => setView({ name: 'tickets' })} openDevice={(id) => setView({ name: 'device', id })}
-          side={(tk) => <RemotePanel deviceId={tk.deviceId} online={devices.find((x) => x.id === tk.deviceId)?.online ?? false} />} />}
+          side={(tk, reload) => <><AiPanel ticket={tk} reload={reload} /><RemotePanel deviceId={tk.deviceId} online={devices.find((x) => x.id === tk.deviceId)?.online ?? false} /></>} />}
         {view.name === 'announce' && <Announcements />}
         {view.name === 'settings' && <Settings />}
         {view.name === 'pending' && <Pending />}
