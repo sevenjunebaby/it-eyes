@@ -3,7 +3,8 @@ import { promises as fs } from 'node:fs';
 import type { Disk, Metrics, SoftwareItem, SystemInfo } from '@it-eyes/shared';
 import { psJson } from './powershell.js';
 
-export const AGENT_VERSION = '0.1.0';
+import { VERSION } from '@it-eyes/shared';
+export const AGENT_VERSION = VERSION;
 const isWin = process.platform === 'win32';
 
 /** CPU % since the previous call, from os.cpus() tick counters (no external process). */

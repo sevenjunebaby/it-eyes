@@ -1,4 +1,6 @@
 import https from 'node:https';
+import { createHash } from 'node:crypto';
+import { createWriteStream } from 'node:fs';
 import WebSocket from 'ws';
 
 export interface Creds { serverUrl: string; caPem: string; certPem: string; keyPem: string }
@@ -34,6 +36,24 @@ export class ServerClient {
       r.on('timeout', () => r.destroy(new Error('timeout')));
       r.on('error', reject);
       r.end(data);
+    });
+  }
+
+  /** Download a file to disk, checking the SHA-256 the server announces in x-sha256. */
+  download(p: string, dest: string): Promise<{ sha256: string; version: string | null }> {
+    return new Promise((resolve, reject) => {
+      const r = https.get(this.c.serverUrl + p, { ...this.tls(), timeout: 60_000, headers: this.token ? { authorization: `Bearer ${this.token}` } : {} }, (res) => {
+        if (res.statusCode !== 200) { res.resume(); reject(new ApiError(res.statusCode ?? 500, `HTTP ${res.statusCode}`)); return; }
+        const want = String(res.headers['x-sha256'] ?? '');
+        const h = createHash('sha256');
+        const out = createWriteStream(dest);
+        res.on('data', (c: Buffer) => h.update(c));
+        res.pipe(out);
+        out.on('finish', () => { const got = h.digest('hex'); if (got !== want) reject(new Error('download hash mismatch')); else resolve({ sha256: got, version: (res.headers['x-version'] as string | undefined) ?? null }); });
+        res.on('error', reject);
+      });
+      r.on('timeout', () => r.destroy(new Error('timeout')));
+      r.on('error', reject);
     });
   }
 

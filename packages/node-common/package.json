@@ -1,9 +1,9 @@
 {
   "name": "@it-eyes/node-common",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
   "main": "dist/index.js",
   "types": "dist/index.d.ts",
   "exports": { ".": { "types": "./dist/index.d.ts", "default": "./dist/index.js" } },
-  "dependencies": { "@it-eyes/shared": "0.1.0", "@peculiar/x509": "^3.1.1", "reflect-metadata": "^0.2.2" }
+  "dependencies": { "@it-eyes/shared": "*", "@peculiar/x509": "^3.1.1", "reflect-metadata": "^0.2.2" }
 }

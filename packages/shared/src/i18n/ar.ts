@@ -72,6 +72,15 @@ export const ar: Resources = {
     confirmRisky: 'تحذير: يبدو هذا السكربت خطيرًا ({{warnings}}). تنفيذه على أي حال؟',
     conf_low: 'ثقة منخفضة', conf_medium: 'ثقة متوسطة', conf_high: 'ثقة عالية', risk_low: 'خطر منخفض', risk_medium: 'خطر متوسط', risk_high: 'خطر مرتفع',
   },
+  ops: {
+    enrollTitle: 'إضافة أجهزة', enrollHelp: 'أنشئ ملف تسجيل لمثبت تطبيق الموظف. يحتاج كل جهاز جديد إلى موافقتك هنا.', uses: 'عدد الأجهزة', days: 'صالح لمدة (أيام)',
+    enrollCreate: 'إنشاء ملف التسجيل…', enrollSaved: 'حُفظ في {{path}}. احفظه على مفتاح USB أو مجلد مشترك لا يقرؤه إلا المسؤولون.',
+    backupTitle: 'النسخ الاحتياطي', backupDir: 'مجلد النسخ', backupNow: 'نسخ احتياطي الآن', backupDone: 'انتهى النسخ الاحتياطي.', noBackups: 'لا توجد نسخة بعد.',
+    backupDaily: 'نسخ احتياطي تلقائي يومي', backupDirSetting: 'المجلد (فارغ = ProgramData\\IT EYES\\backups؛ الأفضل: قرص آخر)', keep: 'عدد النسخ المحفوظة', hour: 'الساعة (0-23)',
+    updatesTitle: 'التحديثات', adminVersion: 'تطبيق المسؤول هذا: {{v}}', adminUpdate: 'تثبيت الإصدار {{v}}', adminUpdateConfirm: 'تثبيت IT EYES Admin {{v}} الآن؟ سيُغلق التطبيق.',
+    employeeAvailable: 'تطبيق الموظف {{v}} موجود على الخادم.', employeeAuto: 'الأجهزة ذات الإصدار الأقدم تُحدَّث تلقائيًا بصمت.', noEmployeeUpdate: 'لا يوجد مثبت لتطبيق الموظف على الخادم.',
+    autoEmployee: 'تحديث الأجهزة تلقائيًا عندما يتوفر إصدار أحدث على الخادم',
+  },
   privacy: {
     title: 'IT EYES على هذا الجهاز',
     intro: 'تستخدم شركتك IT EYES حتى يتمكّن فريق المعلوماتية من اكتشاف مشكلات الجهاز وإصلاحها بسرعة.',

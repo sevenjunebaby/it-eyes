@@ -50,12 +50,16 @@ export async function readSecret(file: string): Promise<string | null> {
   throw new Error(`Unknown secret format in ${file}`);
 }
 
-/** Windows: remove inherited permissions; only SYSTEM and Administrators (by SID, so it works on any Windows language). */
-export async function lockDownDir(dir: string): Promise<void> {
+/**
+ * Windows: remove inherited permissions; only SYSTEM and Administrators (by SID, so it works on any Windows language),
+ * plus optionally one named account (e.g. the admin who ran the installer, so Explorer can open it without elevation).
+ */
+export async function lockDownDir(dir: string, alsoAccount?: string): Promise<void> {
   await fs.mkdir(dir, { recursive: true });
   if (process.platform !== 'win32') { await fs.chmod(dir, 0o700); return; }
+  const extra = alsoAccount && /^[\w .$-]{1,64}(\\[\w .$-]{1,64})?$/.test(alsoAccount) ? [`${alsoAccount}:(OI)(CI)F`] : [];
   await new Promise<void>((resolve, reject) =>
-    execFile('icacls.exe', [dir, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F'], { windowsHide: true }, (err, _o, stderr) =>
+    execFile('icacls.exe', [dir, '/inheritance:r', '/grant:r', '*S-1-5-18:(OI)(CI)F', '*S-1-5-32-544:(OI)(CI)F', ...extra], { windowsHide: true }, (err, _o, stderr) =>
       err ? reject(new Error(`icacls failed: ${stderr}`)) : resolve(),
     ),
   );

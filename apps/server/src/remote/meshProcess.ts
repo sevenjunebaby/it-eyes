@@ -8,7 +8,8 @@ import type { MeshLayout } from './meshConfig.js';
 export function findMeshDir(): string | null {
   const candidates = [
     process.env.ITEYES_MESHCENTRAL_DIR,
-    path.join(path.dirname(process.execPath), 'meshcentral'),        // installed: <app>\meshcentral\meshcentral.js
+    path.join(path.dirname(process.execPath), 'node_modules', 'meshcentral'), // installed: <app>\node_modules\meshcentral
+    path.join(path.dirname(process.execPath), 'meshcentral'),
     path.resolve(process.cwd(), 'node_modules', 'meshcentral'),
     path.resolve(import.meta.dirname, '..', '..', '..', '..', 'node_modules', 'meshcentral'),
   ].filter((x): x is string => !!x);

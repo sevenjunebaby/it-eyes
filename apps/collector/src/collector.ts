@@ -9,7 +9,8 @@ import { DeviceToServerSchema, PROTOCOL_VERSION, PRIVACY_NOTICE_VERSION, ServerT
 import { CpuMeter, metrics, software, systemInfo } from './probes/probes.js';
 import { healthReport } from './probes/health.js';
 import { TrayHub, type TraySession } from './trayHub.js';
-import { installMeshAgent } from './mesh.js';
+import { downloadAndRunUpdate, installMeshAgent } from './mesh.js';
+import { AGENT_VERSION } from './probes/probes.js';
 
 export interface EnrollBundle { kind: 'it-eyes-enroll'; version: 1; serverUrl: string; caPem: string; enrollToken: string }
 interface Identity { deviceId: string; certPem: string; keyPem: string; serverUrl: string; caPem: string }
@@ -187,6 +188,7 @@ export class Collector extends EventEmitter {
         loops.push(first);
       } else if (msg.type === 'error') this.o.log(`server error: ${msg.code} ${msg.message}`);
       else if (msg.type === 'meshInstall') void this.meshInstall(id);
+      else if (msg.type === 'update') void this.update(id, msg);
       else { this.toTrays(msg); this.emit('server', msg); }
     });
     ws.on('unexpected-response', (_req, res) => {
@@ -217,6 +219,19 @@ export class Collector extends EventEmitter {
       this.o.log(`remote agent install failed: ${(e as Error).message}`);
       this.send({ type: 'meshStatus', installed: false, error: (e as Error).message.slice(0, 500) });
     } finally { this.meshBusy = false; }
+  }
+
+  private updating = false;
+  private async update(id: Identity, u: { version: string; sha256: string; size: number }) {
+    if (this.updating || u.version === AGENT_VERSION || !/^[0-9a-f]{64}$/.test(u.sha256)) return;
+    this.updating = true;
+    try {
+      await downloadAndRunUpdate(id, this.o.dataDir, u, (status) => { this.o.log(`update ${u.version}: ${status}`); this.send({ type: 'updateStatus', version: u.version, status, error: null }); });
+    } catch (e) {
+      this.o.log(`update failed: ${(e as Error).message}`);
+      this.send({ type: 'updateStatus', version: u.version, status: 'failed', error: (e as Error).message.slice(0, 500) });
+      this.updating = false;
+    }
   }
 
   // --- Tray apps (authenticated pipe, see trayHub.ts) ---

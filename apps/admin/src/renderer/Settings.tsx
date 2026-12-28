@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 
 const api = window.iteyes;
-type S = { detection: Record<string, number | string[]>; retention: Record<string, number>; retentionExtra: Record<string, number>; defaultLang: string; ai: { enabled: boolean; model: string; timeoutSec: number; numCtx: number }; [k: string]: unknown };
+type S = { backup: { enabled: boolean; dir: string; keep: number; hour: number }; updates: { autoEmployee: boolean }; detection: Record<string, number | string[]>; retention: Record<string, number>; retentionExtra: Record<string, number>; defaultLang: string; ai: { enabled: boolean; model: string; timeoutSec: number; numCtx: number }; [k: string]: unknown };
 
 const DET = ['diskCritPct', 'diskCritGB', 'cpuPct', 'cpuMinutes', 'ramPct', 'ramMinutes', 'uptimeDays', 'offlineHours', 'tempC', 'notifyMaxPerHour', 'healthIntervalSec'] as const;
 const RET = ['rawMetricsDays', 'hourlyMetricsDays', 'auditDays'] as const;
@@ -43,6 +43,14 @@ export function Settings({ extra }: { extra?: React.ReactNode }) {
           <label>{t('ai.timeoutSec')}<input type="number" dir="ltr" value={s.ai.timeoutSec} onChange={(e) => setS({ ...s, ai: { ...s.ai, timeoutSec: Number(e.target.value) } })} /></label>
           <label>{t('ai.numCtx')}<input type="number" dir="ltr" value={s.ai.numCtx} onChange={(e) => setS({ ...s, ai: { ...s.ai, numCtx: Number(e.target.value) } })} /></label>
         </div>
+        <h2>{t('ops.backupTitle')}</h2>
+        <label className="inline"><input type="checkbox" checked={s.backup.enabled} onChange={(e) => setS({ ...s, backup: { ...s.backup, enabled: e.target.checked } })} /> {t('ops.backupDaily')}</label>
+        <div className="form-grid">
+          <label>{t('ops.backupDirSetting')}<input dir="ltr" placeholder="D:\IT EYES backups" value={s.backup.dir} onChange={(e) => setS({ ...s, backup: { ...s.backup, dir: e.target.value } })} /></label>
+          <label>{t('ops.keep')}<input type="number" dir="ltr" value={s.backup.keep} onChange={(e) => setS({ ...s, backup: { ...s.backup, keep: Number(e.target.value) } })} /></label>
+          <label>{t('ops.hour')}<input type="number" dir="ltr" value={s.backup.hour} onChange={(e) => setS({ ...s, backup: { ...s.backup, hour: Number(e.target.value) } })} /></label>
+        </div>
+        <label className="inline"><input type="checkbox" checked={s.updates.autoEmployee} onChange={(e) => setS({ ...s, updates: { autoEmployee: e.target.checked } })} /> {t('ops.autoEmployee')}</label>
         <button className="primary">{t('common.save')}</button> {msg && <span className="muted">{msg}</span>}
       </form>
       {extra}

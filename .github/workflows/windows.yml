@@ -1,0 +1,171 @@
+name: Windows build, install and test
+
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: windows-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 75
+    env:
+      ITEYES_CI: '1'
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '24'
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck and build
+        run: |
+          npm run typecheck
+          npm run build
+
+      - name: Unit, integration and MeshCentral tests
+        run: npx vitest run --reporter=verbose
+
+      - name: Check that no secrets are committed
+        run: |
+          node scripts/check-secrets.mjs
+          node scripts/check-secrets.mjs --history
+
+      - name: Package (server, admin, employee)
+        run: node scripts/package.mjs
+
+      - name: Smoke test the packaged Electron apps
+        shell: pwsh
+        run: |
+          $env:ITEYES_SMOKE = '1'
+          foreach ($exe in @('build\stage\admin\IT EYES Admin.exe', 'build\stage\employee\tray\IT EYES.exe')) {
+            $p = Start-Process -FilePath $exe -PassThru -Wait
+            if ($p.ExitCode -ne 0) { throw "$exe smoke test failed (exit $($p.ExitCode))" }
+            Write-Host "$exe OK"
+          }
+
+      - name: Build installers (Inno Setup)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress; }
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          & $iscc /Qp "/DAppVersion=$v" installer\employee.iss; if ($LASTEXITCODE) { throw 'employee.iss failed' }
+          & $iscc /Qp "/DAppVersion=$v" installer\admin.iss; if ($LASTEXITCODE) { throw 'admin.iss failed' }
+          node scripts/package.mjs --updates
+          & $iscc /Qp "/DAppVersion=$v" installer\server.iss; if ($LASTEXITCODE) { throw 'server.iss failed' }
+          Get-ChildItem build\installers | Format-Table Name, Length
+          Get-ChildItem build\installers\*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash.ToLower())  $(Split-Path $_.Path -Leaf)" } | Set-Content build\installers\SHA256SUMS.txt
+
+      - name: Install the Server silently
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $ip = (Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway -and $_.NetAdapter.Status -eq 'Up' } | Select-Object -First 1).IPv4Address[0].IPAddress
+          "ITEYES_IP=$ip" | Out-File -Append $env:GITHUB_ENV
+          New-Item -ItemType Directory -Force C:\iteyes-ci | Out-Null
+          # A throwaway password for this CI machine only (installer deletes the file after reading it).
+          $pw = 'Ci-' + [guid]::NewGuid().ToString('N') + '-Aa1!'
+          Set-Content -NoNewline C:\iteyes-ci\pw.txt $pw
+          Set-Content -NoNewline C:\iteyes-ci\pw-copy.txt $pw
+          $p = Start-Process "build\installers\IT-EYES-Server-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART',"/IP=$ip",'/ADMINUSER=ciadmin','/ADMINNAME=CI Admin','/ADMINPASSFILE=C:\iteyes-ci\pw.txt','/SETUPDIR=C:\iteyes-ci\setup','/LOG=C:\iteyes-ci\server-setup.log' -Wait -PassThru
+          Get-Content C:\iteyes-ci\server-setup.log -Tail 40
+          if ($p.ExitCode -ne 0) { throw "server setup exit $($p.ExitCode)" }
+          if (Test-Path C:\iteyes-ci\pw.txt) { throw 'the installer did not delete the password file' }
+          Get-ChildItem C:\iteyes-ci\setup | Format-Table Name, Length
+
+      - name: Server service runs and listens on 8443 (IT EYES) and 4430 (MeshCentral)
+        shell: pwsh
+        run: |
+          $s = Get-Service ITEYESServer; $s | Format-Table Name, Status, StartType
+          if ($s.Status -ne 'Running') { throw 'IT EYES Server service is not running' }
+          foreach ($port in 8443, 4430) {
+            $ok = $false
+            for ($i = 0; $i -lt 90 -and -not $ok; $i++) { $ok = (Test-NetConnection -ComputerName $env:ITEYES_IP -Port $port -WarningAction SilentlyContinue).TcpTestSucceeded; if (-not $ok) { Start-Sleep 2 } }
+            if (-not $ok) { Get-Content "$env:ProgramData\IT EYES\logs\server\*.log" -Tail 80; throw "port $port not listening" }
+            Write-Host "port $port listening"
+          }
+          Get-NetFirewallRule -DisplayName 'IT EYES Server' | Get-NetFirewallAddressFilter | Format-List RemoteAddress
+
+      - name: Install the Employee app silently (Collector service + tray)
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $p = Start-Process "build\installers\IT-EYES-Employee-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART','/ENROLL=C:\iteyes-ci\setup\enroll.json','/LOG=C:\iteyes-ci\employee-setup.log' -Wait -PassThru
+          Get-Content C:\iteyes-ci\employee-setup.log -Tail 30
+          if ($p.ExitCode -ne 0) { throw "employee setup exit $($p.ExitCode)" }
+          Start-Sleep 5
+          $s = Get-Service ITEYESCollector; $s | Format-Table Name, Status, StartType
+          if ($s.Status -ne 'Running') { throw 'IT EYES Collector service is not running' }
+          Get-ItemProperty 'HKLM:\Software\Microsoft\Windows\CurrentVersion\Run' -Name 'IT EYES'
+          icacls "$env:ProgramData\IT EYES\collector"
+
+      - name: Installed product end-to-end (enroll, approve, metrics, MeshCentral agent, backup, audit)
+        run: node ci/installed-e2e.mjs C:\iteyes-ci\setup C:\iteyes-ci\pw-copy.txt
+
+      - name: Install the Admin app silently and smoke test it
+        shell: pwsh
+        run: |
+          $v = (Get-Content package.json | ConvertFrom-Json).version
+          $p = Start-Process "build\installers\IT-EYES-Admin-Setup-$v.exe" -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+          if ($p.ExitCode -ne 0) { throw "admin setup exit $($p.ExitCode)" }
+          $env:ITEYES_SMOKE = '1'
+          $p = Start-Process "$env:ProgramFiles\IT EYES\Admin\IT EYES Admin.exe" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "installed admin app smoke test failed ($($p.ExitCode))" }
+          $p = Start-Process "$env:ProgramFiles\IT EYES\Employee\tray\IT EYES.exe" -PassThru -Wait
+          if ($p.ExitCode -ne 0) { throw "installed tray app smoke test failed ($($p.ExitCode))" }
+
+      - name: Uninstall everything silently
+        shell: pwsh
+        run: |
+          foreach ($u in @("$env:ProgramFiles\IT EYES\Employee\unins000.exe", "$env:ProgramFiles\IT EYES\Admin\unins000.exe", "$env:ProgramFiles\IT EYES\Server\unins000.exe")) {
+            $p = Start-Process $u -ArgumentList '/VERYSILENT','/SUPPRESSMSGBOXES','/NORESTART' -Wait -PassThru
+            Write-Host "$u -> $($p.ExitCode)"
+          }
+          Start-Sleep 5
+          foreach ($n in 'ITEYESServer', 'ITEYESCollector', 'Mesh Agent') { if (Get-Service $n -ErrorAction SilentlyContinue) { throw "service $n still installed" } }
+          Write-Host 'services removed'
+
+      - name: Logs on failure
+        if: failure()
+        shell: pwsh
+        run: |
+          Get-ChildItem -Recurse "$env:ProgramData\IT EYES\logs" -ErrorAction SilentlyContinue | ForEach-Object { Write-Host "----- $($_.FullName)"; Get-Content $_.FullName -Tail 120 -ErrorAction SilentlyContinue }
+          Get-Content C:\iteyes-ci\*.log -ErrorAction SilentlyContinue -Tail 80
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: it-eyes-installers
+          path: build/installers/
+          if-no-files-found: error
+
+  release:
+    needs: windows
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          name: it-eyes-installers
+          path: installers
+      - uses: softprops/action-gh-release@v3
+        with:
+          files: installers/*
+          generate_release_notes: true

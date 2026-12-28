@@ -42,3 +42,10 @@ export function loadConfig(dataDir = defaultDataDir()): ServerConfig {
     ollamaUrl: c.ollamaUrl ?? 'http://127.0.0.1:11434',
   };
 }
+
+/** The URL PCs and the admin app use: the first name or IP written into the server certificate. */
+export function serverUrlOf(c: ServerConfig): string {
+  const host = c.serverNames[0] ?? c.serverIps[0];
+  if (!host) throw new Error('config has no serverNames/serverIps');
+  return `https://${host.includes(':') ? `[${host}]` : host}:${c.port}`;
+}

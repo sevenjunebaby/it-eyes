@@ -1,8 +1,11 @@
-import { promises as fs } from 'node:fs';
+import { existsSync, promises as fs } from 'node:fs';
+import path from 'node:path';
+import { lockDownDir } from '@it-eyes/node-common';
+import { setupSheetHtml } from './setupSheet.js';
 import { parseArgs } from 'node:util';
 import readline from 'node:readline';
 import { certFingerprint } from '@it-eyes/node-common';
-import { defaultDataDir, loadConfig } from './config.js';
+import { configPath, defaultDataDir, loadConfig, serverUrlOf } from './config.js';
 import { initServer, issueAdminCert, openCore } from './bootstrap.js';
 import { passwordProblems } from './auth/admins.js';
 
@@ -16,6 +19,9 @@ const HELP = `IT EYES server tool
   reissue-admin-cert --username <u> --out <file>    New admin certificate (old one stops working).
   enroll-token [--uses 40] [--days 7] [--label "..."] --out <enroll.json>
       Create a one-time enrollment bundle for the PC installer.
+  setup --ip <ip> [--name <host>] --username <u> --display-name "<Name>" --password-file <f> --out-dir <dir>
+      Used by the Windows installer: init (first time only), create the admin, and write admin-bundle.json,
+      enroll.json and a setup sheet (2FA QR code, recovery codes) into <dir>. The password file is deleted.
   unlock --username <u>        Clear a login lockout.
   verify-audit                 Check the audit log hash chain.
 
@@ -31,12 +37,7 @@ function askHidden(q: string): Promise<string> {
   });
 }
 
-function serverUrl(dataDir: string): string {
-  const c = loadConfig(dataDir);
-  const host = c.serverNames[0] ?? c.serverIps[0];
-  if (!host) throw new Error('config has no serverNames/serverIps');
-  return `https://${host.includes(':') ? `[${host}]` : host}:${c.port}`;
-}
+function serverUrl(dataDir: string): string { return serverUrlOf(loadConfig(dataDir)); }
 
 async function main() {
   const [cmd, ...rest] = process.argv.slice(2);
@@ -46,6 +47,7 @@ async function main() {
       name: { type: 'string', multiple: true }, ip: { type: 'string', multiple: true }, port: { type: 'string' },
       username: { type: 'string' }, 'display-name': { type: 'string' }, out: { type: 'string' },
       uses: { type: 'string' }, days: { type: 'string' }, label: { type: 'string' }, 'password-stdin': { type: 'boolean' },
+      'password-file': { type: 'string' }, 'out-dir': { type: 'string' }, owner: { type: 'string' },
     },
   });
   const dataDir = defaultDataDir();
@@ -97,6 +99,38 @@ async function main() {
         const bundle = { kind: 'it-eyes-enroll', version: 1, serverUrl: serverUrl(dataDir), caPem: core.caPem, enrollToken: token };
         await fs.writeFile(v.out, JSON.stringify(bundle, null, 2), { mode: 0o600 });
         console.log(`Enrollment bundle written to ${v.out} (valid ${days} days, ${uses} PCs). Each PC still needs your approval.`);
+      } finally { core.db.close(); }
+      return;
+    }
+    case 'setup': {
+      const outDir = v['out-dir'];
+      if (!outDir) throw new Error('--out-dir is required');
+      let pw: string | null = null;
+      if (v['password-file']) { pw = (await fs.readFile(v['password-file'], 'utf8')).replace(/^\uFEFF/, '').replace(/\r?\n$/, ''); await fs.rm(v['password-file'], { force: true }); }
+      if (!existsSync(configPath(dataDir))) {
+        if (!v.ip?.length && !v.name?.length) throw new Error('give --ip (the address PCs use to reach this server)');
+        await initServer(dataDir, v.name ?? [], v.ip ?? [], v.port ? Number(v.port) : 8443);
+        console.log(`Initialised ${dataDir}`);
+      } else console.log('Already initialised: keeping the existing data, keys and certificates.');
+      const core = await openCore(dataDir);
+      try {
+        await fs.mkdir(outDir, { recursive: true });
+        await lockDownDir(outDir, v.owner);
+        const hasAdmin = (core.db.prepare('SELECT COUNT(*) AS n FROM admins').get() as { n: number }).n > 0;
+        if (!hasAdmin) {
+          if (!v.username || !v['display-name'] || !pw) throw new Error('--username, --display-name and --password-file are required for the first setup');
+          const problems = passwordProblems(pw, v.username);
+          if (problems.length) throw new Error(`Weak password: ${problems.join('; ')}`);
+          const r = await core.admins.create(v.username, v['display-name'], pw);
+          const cert = await issueAdminCert(dataDir, v.username);
+          core.admins.setCertFingerprint(v.username, certFingerprint(cert.certPem));
+          await fs.writeFile(path.join(outDir, 'admin-bundle.json'), JSON.stringify({ kind: 'it-eyes-admin-bundle', version: 1, serverUrl: serverUrl(dataDir), caPem: core.caPem, certPem: cert.certPem, keyPem: cert.privateKeyPem, username: v.username }, null, 2));
+          await fs.writeFile(path.join(outDir, 'IT EYES first setup.html'), await setupSheetHtml({ displayName: v['display-name'], username: v.username, otpauth: r.otpauth, secret: r.totpSecret, recoveryCodes: r.recoveryCodes, serverUrl: serverUrl(dataDir), folder: outDir }));
+          console.log('Admin created.');
+        } else console.log('An admin already exists: no new admin created.');
+        const token = core.enrollment.createToken(Number(v.uses ?? 40), Number(v.days ?? 30), 'installer', 'setup');
+        await fs.writeFile(path.join(outDir, 'enroll.json'), JSON.stringify({ kind: 'it-eyes-enroll', version: 1, serverUrl: serverUrl(dataDir), caPem: core.caPem, enrollToken: token }, null, 2));
+        console.log(`Setup files written to ${outDir}`);
       } finally { core.db.close(); }
       return;
     }

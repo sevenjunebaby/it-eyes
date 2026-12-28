@@ -1,7 +1,7 @@
 import { createHash } from 'node:crypto';
 import { execFile } from 'node:child_process';
 import https from 'node:https';
-import { promises as fs } from 'node:fs';
+import { createWriteStream, promises as fs } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 
@@ -56,4 +56,41 @@ export async function installMeshAgent(id: Identity, workDir: string): Promise<v
   const r = await run(exePath, ['-fullinstall', '--copy-msh=1']);
   await fs.rm(dir, { recursive: true, force: true }).catch(() => {});
   if (!(await meshAgentInstalled())) throw new Error(`agent install failed (exit ${r.code}): ${r.out.slice(-300)}`);
+}
+
+/**
+ * Self-update: download the Employee installer from the IT EYES server (mutual TLS), check size and SHA-256 sent by
+ * the server, then run it silently as SYSTEM through a one-time scheduled task, so it survives the installer
+ * stopping this service.
+ */
+export async function downloadAndRunUpdate(id: Identity, workDir: string, u: { version: string; sha256: string; size: number }, onStatus: (s: 'downloading' | 'installing') => void): Promise<void> {
+  if (process.platform !== 'win32') throw new Error('updates are only installed on Windows');
+  if (u.size > 600 * 1024 * 1024) throw new Error('update too large');
+  onStatus('downloading');
+  const dir = path.join(workDir, 'update');
+  await fs.rm(dir, { recursive: true, force: true });
+  await fs.mkdir(dir, { recursive: true });
+  const exe = path.join(dir, 'IT-EYES-Employee-Setup.exe');
+  await new Promise<void>((resolve, reject) => {
+    const req = https.get(`${id.serverUrl}/api/device/update`, { ca: id.caPem, cert: id.certPem, key: id.keyPem, minVersion: 'TLSv1.3', timeout: 120_000 }, (res) => {
+      if (res.statusCode !== 200) { res.resume(); reject(new Error(`HTTP ${res.statusCode}`)); return; }
+      const h = createHash('sha256');
+      let n = 0;
+      const out = createWriteStream(exe);
+      res.on('data', (c: Buffer) => { n += c.length; if (n > u.size) { req.destroy(new Error('update larger than announced')); return; } h.update(c); });
+      res.pipe(out);
+      out.on('finish', () => (n === u.size && h.digest('hex') === u.sha256 ? resolve() : reject(new Error('update hash mismatch'))));
+      res.on('error', reject);
+    });
+    req.on('timeout', () => req.destroy(new Error('timeout')));
+    req.on('error', reject);
+  });
+  onStatus('installing');
+  const log = path.join(dir, 'install.log');
+  const task = 'IT EYES Update';
+  const tr = `"${exe}" /VERYSILENT /SUPPRESSMSGBOXES /NORESTART /LOG="${log}"`;
+  const c = await run('schtasks.exe', ['/Create', '/F', '/TN', task, '/RU', 'SYSTEM', '/RL', 'HIGHEST', '/SC', 'ONCE', '/ST', '23:59', '/TR', tr], 30_000);
+  if (c.code !== 0) throw new Error(`could not schedule the update: ${c.out.slice(-300)}`);
+  const r = await run('schtasks.exe', ['/Run', '/TN', task], 30_000);
+  if (r.code !== 0) throw new Error(`could not start the update: ${r.out.slice(-300)}`);
 }

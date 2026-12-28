@@ -1,7 +1,7 @@
 {
   "name": "@it-eyes/collector",
-  "version": "0.1.0",
+  "version": "1.0.0",
   "type": "module",
-  "dependencies": { "@it-eyes/shared": "0.1.0", "@it-eyes/node-common": "0.1.0", "ws": "^8.18.0" },
+  "dependencies": { "@it-eyes/shared": "*", "@it-eyes/node-common": "*", "ws": "^8.18.0" },
   "devDependencies": { "@types/ws": "^8.18.2" }
 }

@@ -29,3 +29,6 @@ enroll*.json
 *admin-bundle*.json
 *-bundle.json
 secrets/
+
+# packaging output
+build/

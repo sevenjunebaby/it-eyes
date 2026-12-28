@@ -12,6 +12,9 @@ export interface Settings {
   defaultLang: 'en' | 'fr' | 'ar';
   retentionExtra: { eventsDays: number; chatDays: number };
   ai: { enabled: boolean; model: string; timeoutSec: number; numCtx: number };
+  /** Daily backup. dir '' = <ProgramData>\IT EYES\backups (better: another disk or a NAS share). */
+  backup: { enabled: boolean; dir: string; keep: number; hour: number };
+  updates: { autoEmployee: boolean };
 }
 
 export const DEFAULT_SETTINGS: Settings = {
@@ -23,6 +26,8 @@ export const DEFAULT_SETTINGS: Settings = {
   defaultLang: 'en',
   retentionExtra: { eventsDays: 30, chatDays: 365 },
   ai: { enabled: true, model: 'qwen2.5:7b-instruct', timeoutSec: 180, numCtx: 8192 },
+  backup: { enabled: true, dir: '', keep: 14, hour: 2 },
+  updates: { autoEmployee: true },
 };
 
 export function getSettings(db: DB): Settings {
@@ -38,6 +43,8 @@ export function getSettings(db: DB): Settings {
     detection: { ...DEFAULT_SETTINGS.detection, ...stored.detection },
     retentionExtra: { ...DEFAULT_SETTINGS.retentionExtra, ...stored.retentionExtra },
     ai: { ...DEFAULT_SETTINGS.ai, ...stored.ai },
+    backup: { ...DEFAULT_SETTINGS.backup, ...stored.backup },
+    updates: { ...DEFAULT_SETTINGS.updates, ...stored.updates },
   };
 }
 

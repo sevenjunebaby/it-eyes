@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, type IpcMainInvokeEvent } from 'electron';
+import { app, BrowserWindow, dialog, ipcMain, safeStorage, session, shell, type IpcMainInvokeEvent } from 'electron';
 import { promises as fs } from 'node:fs';
 import { X509Certificate } from 'node:crypto';
 import path from 'node:path';
@@ -124,6 +124,24 @@ function registerIpc() {
     openMeshWindow(r.url, r.origin, r.certFingerprint256, k);
     return { ok: true };
   });
+  // Enrollment file for the Employee installer: created by the server, saved where the admin chooses.
+  handle('saveEnrollBundle', async (uses: unknown, days: unknown) => {
+    const b = await requireClient().request('POST', '/api/admin/enroll-bundle', { uses: Number(uses) || 40, days: Number(days) || 30, label: 'admin app' });
+    const r = await dialog.showSaveDialog(win!, { defaultPath: 'enroll.json', filters: [{ name: 'IT EYES enrollment', extensions: ['json'] }] });
+    if (r.canceled || !r.filePath) return { saved: false };
+    await fs.writeFile(r.filePath, JSON.stringify(b, null, 2), { mode: 0o600 });
+    return { saved: true, path: r.filePath };
+  });
+  // Admin app update from the server (installer checked against the SHA-256 the server sends), then run it.
+  handle('installAdminUpdate', async () => {
+    const dest = path.join(app.getPath('temp'), `IT-EYES-Admin-Setup-${Date.now()}.exe`);
+    await requireClient().download('/api/admin/updates/admin-installer', dest);
+    const err = await shell.openPath(dest);
+    if (err) throw new Error(err);
+    setTimeout(() => app.quit(), 1500);
+    return { ok: true };
+  });
+  handle('version', () => app.getVersion());
   handle('audit', (before: unknown) => requireClient().request('GET', `/api/admin/audit?limit=200${typeof before === 'number' ? `&before=${Math.floor(before)}` : ''}`));
 }
 
@@ -164,7 +182,27 @@ function createWindow() {
   win.on('closed', () => { win = null; });
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+/**
+ * Packaging check used by CI: ITEYES_SMOKE=1 loads the real UI hidden, exits 0 when React rendered, 3 otherwise.
+ * Proves the packaged app (asar, fuses, preload, renderer) starts. Does nothing else.
+ */
+async function smokeTest(renderer: string, preload: string) {
+  const w = new BrowserWindow({ show: false, webPreferences: { preload, contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  const fail = setTimeout(() => app.exit(3), 45_000);
+  try {
+    await w.loadFile(renderer);
+    for (let i = 0; i < 60; i++) {
+      // React mounted (the renderer bundle ran from the asar) and the preload bridge exists.
+      const ok = await w.webContents.executeJavaScript(`(() => { const r = document.getElementById('root'); return !!r && Object.keys(r).some((k) => k.startsWith('__reactContainer')) && typeof window.iteyes === 'object'; })()`);
+      if (ok === true) { clearTimeout(fail); console.log('ITEYES_SMOKE_OK'); app.exit(0); return; }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  } catch (e) { console.error(e); }
+  app.exit(3);
+}
+
+if (process.env.ITEYES_SMOKE === '1') void app.whenReady().then(() => smokeTest(RENDERER, path.join(here, 'preload.cjs')));
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
   app.whenReady().then(async () => {

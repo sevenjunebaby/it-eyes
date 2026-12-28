@@ -71,6 +71,15 @@ export const en = {
     confirmRisky: 'Warning: this script looks risky ({{warnings}}). Run it anyway?',
     conf_low: 'low confidence', conf_medium: 'medium confidence', conf_high: 'high confidence', risk_low: 'low risk', risk_medium: 'medium risk', risk_high: 'high risk',
   },
+  ops: {
+    enrollTitle: 'Add PCs', enrollHelp: 'Create an enrollment file for the Employee installer. Each new PC still needs your approval here.', uses: 'Number of PCs', days: 'Valid for (days)',
+    enrollCreate: 'Create enrollment file…', enrollSaved: 'Saved to {{path}}. Keep it on a USB key or a share only admins can read.',
+    backupTitle: 'Backup', backupDir: 'Backup folder', backupNow: 'Back up now', backupDone: 'Backup finished.', noBackups: 'No backup yet.',
+    backupDaily: 'Daily automatic backup', backupDirSetting: 'Backup folder (empty = ProgramData\\IT EYES\\backups; better: another disk)', keep: 'Backups to keep', hour: 'Hour of day (0-23)',
+    updatesTitle: 'Updates', adminVersion: 'This admin app: {{v}}', adminUpdate: 'Install admin {{v}}', adminUpdateConfirm: 'Install IT EYES Admin {{v}} now? The app will close.',
+    employeeAvailable: 'Employee app {{v}} is on the server.', employeeAuto: 'PCs with an older version update themselves silently.', noEmployeeUpdate: 'No Employee installer on the server.',
+    autoEmployee: 'Update PCs automatically when the server has a newer Employee app',
+  },
   privacy: {
     title: 'IT EYES on this PC',
     intro: 'Your company uses IT EYES so the IT team can find and fix PC problems quickly.',

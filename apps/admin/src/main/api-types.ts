@@ -18,5 +18,8 @@ export interface AdminApi {
   audit(beforeId?: number): Promise<AuditEntry[]>;
   api<T = unknown>(method: 'GET' | 'POST' | 'PUT', path: string, body?: unknown): Promise<T>;
   openRemote(deviceId: string, kind: 'view' | 'control' | 'terminal' | 'files', unattended: boolean, reason: string | null): Promise<{ ok: boolean }>;
+  saveEnrollBundle(uses: number, days: number): Promise<{ saved: boolean; path?: string }>;
+  installAdminUpdate(): Promise<{ ok: boolean }>;
+  version(): Promise<string>;
   onPush(cb: (msg: AdminPush | { type: 'sessionExpired' } | { type: 'connection'; connected: boolean }) => void): () => void;
 }

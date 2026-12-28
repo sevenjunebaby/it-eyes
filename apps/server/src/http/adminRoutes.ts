@@ -139,5 +139,12 @@ export function mergeSettings(cur: Settings, b: Record<string, unknown>): Settin
   if (typeof ai.model === 'string' && /^[\w.:/-]{1,100}$/.test(ai.model)) next.ai.model = ai.model;
   next.ai.timeoutSec = num(ai.timeoutSec, 10, 900, next.ai.timeoutSec);
   next.ai.numCtx = num(ai.numCtx, 2048, 131072, next.ai.numCtx);
+  const bk = (b.backup ?? {}) as Record<string, unknown>;
+  if (typeof bk.enabled === 'boolean') next.backup.enabled = bk.enabled;
+  if (typeof bk.dir === 'string' && bk.dir.length <= 260 && !/[<>"|?*\u0000-\u001f]/.test(bk.dir)) next.backup.dir = bk.dir.trim();
+  next.backup.keep = num(bk.keep, 1, 365, next.backup.keep);
+  next.backup.hour = num(bk.hour, 0, 23, next.backup.hour);
+  const up = (b.updates ?? {}) as Record<string, unknown>;
+  if (typeof up.autoEmployee === 'boolean') next.updates.autoEmployee = up.autoEmployee;
   return next;
 }

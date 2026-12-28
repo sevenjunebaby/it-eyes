@@ -8,6 +8,7 @@ import { Announcements, TicketList, TicketView } from './Tickets';
 import { Settings } from './Settings';
 import { RemotePanel } from './Remote';
 import { AiPanel } from './Ai';
+import { Ops } from './Ops';
 
 const api = window.iteyes;
 type View = { name: 'dashboard' } | { name: 'device'; id: string } | { name: 'pending' } | { name: 'audit' } | { name: 'tickets' } | { name: 'ticket'; id: number } | { name: 'announce' } | { name: 'settings' };
@@ -127,7 +128,7 @@ function Shell({ me, lang, onLang, onLogout }: { me: string; lang: string; onLan
         {view.name === 'ticket' && <TicketView id={view.id} back={() => setView({ name: 'tickets' })} openDevice={(id) => setView({ name: 'device', id })}
           side={(tk, reload) => <><AiPanel ticket={tk} reload={reload} /><RemotePanel deviceId={tk.deviceId} online={devices.find((x) => x.id === tk.deviceId)?.online ?? false} /></>} />}
         {view.name === 'announce' && <Announcements />}
-        {view.name === 'settings' && <Settings />}
+        {view.name === 'settings' && <Settings extra={<Ops />} />}
         {view.name === 'pending' && <Pending />}
         {view.name === 'audit' && <Audit />}
       </main>

@@ -72,6 +72,15 @@ export const fr: Resources = {
     confirmRisky: 'Attention : ce script semble risqué ({{warnings}}). L’exécuter quand même ?',
     conf_low: 'confiance faible', conf_medium: 'confiance moyenne', conf_high: 'confiance élevée', risk_low: 'risque faible', risk_medium: 'risque moyen', risk_high: 'risque élevé',
   },
+  ops: {
+    enrollTitle: 'Ajouter des PC', enrollHelp: "Créez un fichier d'inscription pour l'installateur Employé. Chaque nouveau PC doit quand même être approuvé ici.", uses: 'Nombre de PC', days: 'Valable (jours)',
+    enrollCreate: "Créer le fichier d'inscription…", enrollSaved: 'Enregistré dans {{path}}. Gardez-le sur une clé USB ou un partage lisible seulement par les admins.',
+    backupTitle: 'Sauvegarde', backupDir: 'Dossier de sauvegarde', backupNow: 'Sauvegarder maintenant', backupDone: 'Sauvegarde terminée.', noBackups: 'Aucune sauvegarde pour le moment.',
+    backupDaily: 'Sauvegarde automatique quotidienne', backupDirSetting: 'Dossier (vide = ProgramData\\IT EYES\\backups ; mieux : un autre disque)', keep: 'Sauvegardes à garder', hour: 'Heure (0-23)',
+    updatesTitle: 'Mises à jour', adminVersion: 'Cette application admin : {{v}}', adminUpdate: 'Installer admin {{v}}', adminUpdateConfirm: "Installer IT EYES Admin {{v}} maintenant ? L'application va se fermer.",
+    employeeAvailable: "L'application Employé {{v}} est sur le serveur.", employeeAuto: 'Les PC avec une version plus ancienne se mettent à jour en silence.', noEmployeeUpdate: "Pas d'installateur Employé sur le serveur.",
+    autoEmployee: 'Mettre à jour les PC automatiquement quand le serveur a une version plus récente',
+  },
   privacy: {
     title: 'IT EYES sur ce PC',
     intro: "Votre entreprise utilise IT EYES pour que l'équipe informatique trouve et règle rapidement les problèmes de PC.",

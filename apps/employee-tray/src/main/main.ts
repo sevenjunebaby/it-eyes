@@ -191,7 +191,27 @@ async function captureScreen(): Promise<{ name: string; mime: 'image/jpeg'; data
   } finally { if (visible) win?.show(); }
 }
 
-if (!app.requestSingleInstanceLock()) app.quit();
+/**
+ * Packaging check used by CI: ITEYES_SMOKE=1 loads the real UI hidden, exits 0 when React rendered, 3 otherwise.
+ * Proves the packaged app (asar, fuses, preload, renderer) starts. Does nothing else.
+ */
+async function smokeTest(renderer: string, preload: string) {
+  const w = new BrowserWindow({ show: false, webPreferences: { preload, contextIsolation: true, sandbox: true, nodeIntegration: false } });
+  const fail = setTimeout(() => app.exit(3), 45_000);
+  try {
+    await w.loadFile(renderer);
+    for (let i = 0; i < 60; i++) {
+      // React mounted (the renderer bundle ran from the asar) and the preload bridge exists.
+      const ok = await w.webContents.executeJavaScript(`(() => { const r = document.getElementById('root'); return !!r && Object.keys(r).some((k) => k.startsWith('__reactContainer')) && typeof window.tray === 'object'; })()`);
+      if (ok === true) { clearTimeout(fail); console.log('ITEYES_SMOKE_OK'); app.exit(0); return; }
+      await new Promise((r) => setTimeout(r, 500));
+    }
+  } catch (e) { console.error(e); }
+  app.exit(3);
+}
+
+if (process.env.ITEYES_SMOKE === '1') void app.whenReady().then(() => smokeTest(RENDERER, path.join(here, 'preload.cjs')));
+else if (!app.requestSingleInstanceLock()) app.quit();
 else {
   app.on('second-instance', () => openWindow('chat'));
   app.whenReady().then(async () => {
@@ -200,7 +220,7 @@ else {
     session.defaultSession.setDisplayMediaRequestHandler((_req, cb) => cb({})); // the page itself may never capture the screen
     try { local = { ...local, ...(JSON.parse(await fs.readFile(STATE_FILE(), 'utf8')) as Partial<LocalState>) }; } catch { local.lang = pickLang(app.getLocale()); }
     // Start with Windows for this user (no admin rights needed). Only for the installed app, not in development.
-    if (app.isPackaged) app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
+    // Autostart for every user is set by the Employee installer (HKLM Run key), not per user here.
 
     ipcMain.handle('tray:info', (e) => { guard(e); return info(); });
     ipcMain.handle('tray:chatState', (e) => { guard(e); return chat; });

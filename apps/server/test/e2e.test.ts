@@ -58,7 +58,8 @@ beforeAll(async () => {
   totpSecret = base32Decode(created.totpSecret);
   admin = await issueAdminCert(dataDir, 'saif');
   core.admins.setCertFingerprint('saif', certFingerprint(admin.certPem));
-  app = createApp({ ...core, tls: await loadServerTls(dataDir), allowedNetworks: ['127.0.0.0/8', '::1/128'] });
+  app = createApp({ ...core, tls: await loadServerTls(dataDir), allowedNetworks: ['127.0.0.0/8', '::1/128'], serverUrl: 'https://localhost:1',
+    manifest: () => ({ employee: { version: '99.0.0', file: 'IT-EYES-Employee-Setup-99.0.0.exe', sha256: 'a'.repeat(64), size: 10 } }) });
   await new Promise<void>((r) => app.server.listen(0, '127.0.0.1', () => r()));
   base = `https://localhost:${(app.server.address() as AddressInfo).port}`;
 });
@@ -296,7 +297,9 @@ describe('Phase 1 end to end', () => {
 
   it('every step is in an intact audit log', () => {
     const actions = (core.db.prepare('SELECT action FROM audit_log ORDER BY id').all() as Array<{ action: string }>).map((r) => r.action);
-    for (const a of ['server.initialised', 'admin.created', 'admin.login', 'admin.login_failed', 'enroll.requested', 'enroll.approved', 'device.connected', 'device.revoked', 'device.rejected', 'admin.locked', 'ticket.opened', 'chat.sent', 'ticket.requested', 'announcement.sent', 'ticket.resolved'])
+    // the server offered the newer Employee app; on Linux the Collector reports that it cannot install it
+    if (process.platform !== 'win32') expect(actions).toContain('update.failed');
+    for (const a of ['update.offered', 'server.initialised', 'admin.created', 'admin.login', 'admin.login_failed', 'enroll.requested', 'enroll.approved', 'device.connected', 'device.revoked', 'device.rejected', 'admin.locked', 'ticket.opened', 'chat.sent', 'ticket.requested', 'announcement.sent', 'ticket.resolved'])
       expect(actions).toContain(a);
     expect(core.audit.verify()).toBeNull();
   });

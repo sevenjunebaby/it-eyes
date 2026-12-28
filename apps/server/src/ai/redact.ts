@@ -4,7 +4,7 @@
  */
 const RULES: Array<[RegExp, string]> = [
   [/-----BEGIN [A-Z ]*PRIVATE KEY-----[\s\S]*?-----END [A-Z ]*PRIVATE KEY-----/g, '[REDACTED PRIVATE KEY]'],
-  [/-----BEGIN CERTIFICATE-----[\s\S]*?-----END CERTIFICATE-----/g, '[CERTIFICATE]'],
+  [/-----BEGIN CERTIFICATE-{5}[\s\S]*?-----END CERTIFICATE-{5}/g, '[CERTIFICATE]'],
   [/\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\b/g, '[REDACTED TOKEN]'],                  // JWT
   [/\b(gh[pousr]_[A-Za-z0-9]{20,}|xox[abprs]-[A-Za-z0-9-]{10,}|AKIA[0-9A-Z]{16}|sk-[A-Za-z0-9_-]{20,})\b/g, '[REDACTED TOKEN]'],
   [/\b(Bearer|Basic|Negotiate|NTLM)\s+[A-Za-z0-9+/=._-]{12,}/gi, '$1 [REDACTED]'],
