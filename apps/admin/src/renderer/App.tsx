@@ -45,11 +45,11 @@ function Setup({ lang, onLang, onDone }: { lang: string; onLang: (l: string) => 
   return (
     <div className="center"><div className="card narrow">
       <h1>IT EYES</h1>
-      <p>{t('login.notConfigured', { path: '' })}</p>
+      <p>{t('login.notConfigured')}</p>
       <button className="primary" onClick={async () => {
         const r = await api.importBundle();
-        if (r.ok) { setMsg(''); window.alert('Imported. Now delete the bundle file:\n' + (r.path ?? '')); onDone(); } else if (r.error) setMsg(r.error);
-      }}>Import admin bundle…</button>
+        if (r.ok) { setMsg(''); window.alert(`${t('login.imported')}\n${r.path ?? ''}`); onDone(); } else if (r.error) setMsg(r.error);
+      }}>{t('login.importButton')}</button>
       {msg && <p className="error">{msg}</p>}
       <LangPicker lang={lang} onChange={onLang} />
     </div></div>

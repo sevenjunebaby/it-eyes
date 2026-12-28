@@ -36,7 +36,7 @@ export function registerOpsRoutes(router: Router, core: Core, deviceHub: DeviceH
     if (!f) throw new HttpError(404, 'No admin installer on the server');
     core.audit.log(c.auth.username, 'update.admin_downloaded', f.version);
     c.res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': f.size, 'x-sha256': f.sha256, 'x-version': f.version, 'cache-control': 'no-store' });
-    createReadStream(updateFilePath(f)).pipe(c.res);
+    createReadStream(updateFilePath(f)).on('error', () => c.res.destroy()).pipe(c.res);
     return undefined;
   });
 
@@ -45,7 +45,7 @@ export function registerOpsRoutes(router: Router, core: Core, deviceHub: DeviceH
     if (!f) throw new HttpError(404, 'no update');
     core.audit.log(`device:${c.auth.deviceId}`, 'update.downloaded', c.auth.deviceId, { version: f.version });
     c.res.writeHead(200, { 'content-type': 'application/octet-stream', 'content-length': f.size, 'x-sha256': f.sha256, 'cache-control': 'no-store' });
-    createReadStream(updateFilePath(f)).pipe(c.res);
+    createReadStream(updateFilePath(f)).on('error', () => c.res.destroy()).pipe(c.res);
     return undefined;
   });
 

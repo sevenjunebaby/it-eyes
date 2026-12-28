@@ -5,7 +5,8 @@ export const fr: Resources = {
   login: {
     title: 'Connexion administrateur', username: "Nom d'utilisateur", password: 'Mot de passe', totp: "Code de l'application d'authentification (ou code de secours)",
     submit: 'Se connecter', failed: 'Échec de la connexion. Vérifiez vos informations.', locked: 'Compte verrouillé. Réessayez après {{until}}.',
-    notConfigured: "Cette application n'est pas encore configurée. Placez le fichier admin ici : {{path}}",
+    notConfigured: "Cette application n'est pas encore configurée. Importez le fichier admin (admin-bundle.json) créé par l'installateur du serveur.",
+    importButton: 'Importer le fichier admin…', imported: 'Importé. Supprimez maintenant le fichier admin :',
   },
   nav: { tickets: 'Problèmes', announce: 'Annonces', dashboard: 'Tableau de bord', pending: 'Nouveaux PC', audit: "Journal d'audit", settings: 'Paramètres', logout: 'Se déconnecter' },
   dashboard: {

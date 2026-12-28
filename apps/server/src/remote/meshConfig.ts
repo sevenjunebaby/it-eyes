@@ -78,6 +78,8 @@ export function buildMeshConfig(l: MeshLayout, s: MeshSecrets, serverName: strin
       noAgentUpdate: 1,
       agentDownloads: { enabled: false, fetchReleases: false },
       autoBackup: false,
+      // MeshCentral's own file storage goes into the IT EYES data folder (not next to the program files).
+      filesPath: path.join(path.dirname(l.dataPath), 'meshcentral-files'),
       allowFraming: false,
       webRTC: false,
       plugins: { enabled: false },

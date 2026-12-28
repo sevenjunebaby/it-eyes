@@ -32,3 +32,6 @@ secrets/
 
 # packaging output
 build/
+meshcentral-backups/
+meshcentral-files/
+meshcentral-data/

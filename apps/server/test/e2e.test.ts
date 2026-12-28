@@ -16,7 +16,9 @@ import { Collector } from '../../collector/src/collector.js';
 const tmp = mkdtempSync(path.join(os.tmpdir(), 'iteyes-e2e-'));
 const dataDir = path.join(tmp, 'server');
 const colDir = path.join(tmp, 'collector');
-const pipe = path.join(tmp, 'pipe.sock');
+// Windows needs a named pipe name; elsewhere a socket file.
+const pipeName = (n: string) => (process.platform === 'win32' ? `\\\\.\\pipe\\iteyes-test-${path.basename(tmp)}-${n}` : path.join(tmp, `${n}.sock`));
+const pipe = pipeName('pipe');
 const sessions = path.join(tmp, 'sessions');
 const PW = 'Correct-Horse-Battery-9';
 
@@ -68,7 +70,7 @@ afterAll(async () => {
   await collector?.stop();
   await app?.close();
   core?.db.close();
-  rmSync(tmp, { recursive: true, force: true });
+  rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 });
 });
 
 describe('Phase 1 end to end', () => {
@@ -174,7 +176,7 @@ describe('Phase 1 end to end', () => {
   });
 
   it('the tray refuses a fake Collector (pipe squatting)', async () => {
-    const fakePath = path.join(tmp, 'fake.sock');
+    const fakePath = pipeName('fake');
     const fake = net.createServer((c) => { c.setEncoding('utf8'); c.once('data', () => c.write(JSON.stringify({ t: 'challenge', nc: 'b'.repeat(64), proof: 'c'.repeat(64) }) + '\n')); });
     await new Promise<void>((r) => fake.listen(fakePath, r));
     const t = new TrayClient({ pipePath: fakePath, sessionsDir: sessions, retryMs: 60_000 });
@@ -297,8 +299,8 @@ describe('Phase 1 end to end', () => {
 
   it('every step is in an intact audit log', () => {
     const actions = (core.db.prepare('SELECT action FROM audit_log ORDER BY id').all() as Array<{ action: string }>).map((r) => r.action);
-    // the server offered the newer Employee app; on Linux the Collector reports that it cannot install it
-    if (process.platform !== 'win32') expect(actions).toContain('update.failed');
+    // the server offered a newer Employee app that does not exist / does not match: the Collector reports a failure
+    expect(actions).toContain('update.failed');
     for (const a of ['update.offered', 'server.initialised', 'admin.created', 'admin.login', 'admin.login_failed', 'enroll.requested', 'enroll.approved', 'device.connected', 'device.revoked', 'device.rejected', 'admin.locked', 'ticket.opened', 'chat.sent', 'ticket.requested', 'announcement.sent', 'ticket.resolved'])
       expect(actions).toContain(a);
     expect(core.audit.verify()).toBeNull();

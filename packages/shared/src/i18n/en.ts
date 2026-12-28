@@ -4,7 +4,8 @@ export const en = {
   login: {
     title: 'Admin sign-in', username: 'Username', password: 'Password', totp: 'Authenticator code (or recovery code)',
     submit: 'Sign in', failed: 'Sign-in failed. Check your details.', locked: 'Account locked. Try again after {{until}}.',
-    notConfigured: 'This app is not configured yet. Put the admin bundle file at: {{path}}',
+    notConfigured: 'This app is not configured yet. Import the admin file (admin-bundle.json) made by the server installer.',
+    importButton: 'Import admin file…', imported: 'Imported. Now delete the admin file:',
   },
   nav: { tickets: 'Problems', announce: 'Announcements', dashboard: 'Dashboard', pending: 'New PCs', audit: 'Audit log', settings: 'Settings', logout: 'Sign out' },
   dashboard: {

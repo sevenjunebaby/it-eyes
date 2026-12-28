@@ -5,7 +5,8 @@ export const ar: Resources = {
   login: {
     title: 'تسجيل دخول المسؤول', username: 'اسم المستخدم', password: 'كلمة المرور', totp: 'رمز تطبيق المصادقة (أو رمز الاسترداد)',
     submit: 'تسجيل الدخول', failed: 'فشل تسجيل الدخول. تحقّق من بياناتك.', locked: 'الحساب مقفل. حاول مجددًا بعد {{until}}.',
-    notConfigured: 'لم يتم إعداد هذا التطبيق بعد. ضع ملف المسؤول في: {{path}}',
+    notConfigured: 'هذا التطبيق غير مُعدّ بعد. استورد ملف المسؤول (admin-bundle.json) الذي أنشأه مثبت الخادم.',
+    importButton: 'استيراد ملف المسؤول…', imported: 'تم الاستيراد. احذف ملف المسؤول الآن:',
   },
   nav: { tickets: 'المشاكل', announce: 'الإعلانات', dashboard: 'لوحة التحكم', pending: 'أجهزة جديدة', audit: 'سجل التدقيق', settings: 'الإعدادات', logout: 'تسجيل الخروج' },
   dashboard: {

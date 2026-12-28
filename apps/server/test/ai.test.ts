@@ -66,7 +66,7 @@ describe('AI assistant', () => {
     await new Promise<void>((r) => mock.listen(0, '127.0.0.1', r));
     url = `http://127.0.0.1:${(mock.address() as AddressInfo).port}`;
   });
-  afterAll(() => { mock.close(); core.db.close(); rmSync(tmp, { recursive: true, force: true }); });
+  afterAll(() => { mock.close(); core.db.close(); rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); });
 
   it('works without Ollama: reports it as unavailable, nothing else breaks', async () => {
     const a = new Assistant(core, 'http://127.0.0.1:9');

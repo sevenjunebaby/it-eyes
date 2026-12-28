@@ -17,7 +17,7 @@ beforeAll(async () => {
   mkdirSync(path.join(tmp, 'server', 'meshcentral-data'), { recursive: true });
   writeFileSync(path.join(tmp, 'server', 'meshcentral-data', 'meshcentral.db'), 'x');
 });
-afterAll(() => { core.db.close(); rmSync(tmp, { recursive: true, force: true }); });
+afterAll(() => { core.db.close(); rmSync(tmp, { recursive: true, force: true, maxRetries: 10, retryDelay: 500 }); });
 
 describe('backup', () => {
   it('writes a consistent database copy plus keys and MeshCentral data, and keeps the newest N', async () => {
